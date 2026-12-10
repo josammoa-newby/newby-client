@@ -6,41 +6,33 @@ import {
   BEAK_BASE_SIZE,
   BEAK_BASE_SOURCE,
   BEAK_OVERLAY_SIZE,
+  DEFAULT_PREVIEW_SOURCE,
   type BeakItem,
   type Item,
 } from './items';
 
 type Props = {
-  // null이면 기본 오리 (배경 이미지에 포함된 모습)
+  // null이면 기본 오리 (face-0)
   item: Item | null;
   statusBarHeight: number;
 };
 
-// 선택한 항목이 크게 보이는 영역. 오리 머리 중심이 Figma 미리보기(image 4)와 같은 자리에 오도록 맞춤
+// 선택한 항목이 크게 보이는 영역. 기본·표정·악세서리는 몸통을 맞춰 둔 1024x1024 정사각 이미지를 같은 정사각 박스에
+// contain 으로 그려서, 무엇을 골라도 오리가 같은 크기·같은 자리에 보인다.
 export function DuckPreview({ item, statusBarHeight }: Props) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.stage]}>
-      {item === null ? (
-        <Image
-          source={require('../../../assets/customize/preview-bg.png')}
-          style={[
-            styles.background,
-            { top: statusBarHeight + customizeLayout.previewBackgroundTop },
-          ]}
-        />
-      ) : (
-        <View style={[styles.duck, { top: statusBarHeight + customizeLayout.previewDuckTop }]}>
-          {item.kind === 'full' ? (
-            <Image
-              source={item.source}
-              contentFit="fill"
-              style={styles.fullDuck}
-            />
-          ) : (
-            <BeakPreview item={item} />
-          )}
-        </View>
-      )}
+      <View style={[styles.duck, { top: statusBarHeight + customizeLayout.previewDuckTop }]}>
+        {item === null || item.kind === 'full' ? (
+          <Image
+            source={item === null ? DEFAULT_PREVIEW_SOURCE : item.source}
+            contentFit="contain"
+            style={styles.fullDuck}
+          />
+        ) : (
+          <BeakPreview item={item} />
+        )}
+      </View>
     </View>
   );
 }
@@ -48,8 +40,9 @@ export function DuckPreview({ item, statusBarHeight }: Props) {
 function BeakPreview({ item }: { item: BeakItem }) {
   const k = customizeLayout.previewBeakScale;
   const baseW = BEAK_BASE_SIZE.width * k;
+  // 바탕과 조각이 한 컨테이너 안에 있어서, 컨테이너만 옮기면 조각의 Figma 좌표는 그대로 둔 채 함께 움직인다
   return (
-    <>
+    <View style={styles.beakGroup}>
       <Image
         source={BEAK_BASE_SOURCE}
         contentFit="cover"
@@ -74,7 +67,7 @@ function BeakPreview({ item }: { item: BeakItem }) {
           }}
         />
       )}
-    </>
+    </View>
   );
 }
 
@@ -83,17 +76,14 @@ const styles = StyleSheet.create({
     backgroundColor: customizeColors.stage,
     overflow: 'hidden',
   },
-  background: {
-    position: 'absolute',
-    left: '50%',
-    marginLeft: -customizeLayout.previewBackground / 2,
-    width: customizeLayout.previewBackground,
-    height: customizeLayout.previewBackground,
-  },
   duck: {
     position: 'absolute',
     left: '50%',
-    marginLeft: customizeLayout.previewCenterShift,
+  },
+  beakGroup: {
+    position: 'absolute',
+    marginLeft: customizeLayout.previewBeakOffsetX,
+    top: customizeLayout.previewBeakOffsetY,
   },
   fullDuck: {
     position: 'absolute',

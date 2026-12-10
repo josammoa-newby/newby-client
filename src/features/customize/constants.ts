@@ -18,12 +18,11 @@ export const customizeLayout = {
   tileGap: 8,
   tileRadius: 24,
   tileBorder: 2,
-  previewDuck: 277, // 미리보기에 확대해서 보여주는 오리 이미지 한 변
+  previewDuck: 277, // 미리보기에 확대해서 보여주는 정사각 오리 이미지 한 변
   previewBeakScale: 2.05,
-  previewBackground: 470, // Figma image 4
-  previewCenterShift: 36, // 오리 머리 중심이 화면 중앙보다 오른쪽 (Figma 233 vs 196.5)
   previewDuckTop: 81, // 상태바 하단 기준 오리 이미지 상단 (Figma 135 - 54)
-  previewBackgroundTop: -14, // 상태바 하단 기준 배경 이미지 상단 (Figma 40 - 54)
+  previewBeakOffsetX: -4.2, // 부리 탭 바탕+조각을 표정 탭의 오리 위치에 맞추는 이동 (beak-base 몸통 기준)
+  previewBeakOffsetY: -20.9,
 } as const;
 
 export const customizeColors = {
