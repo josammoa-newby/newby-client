@@ -1,6 +1,8 @@
 import type { ImageSource } from 'expo-image';
 
-// 탭 3개와 선택지. 타일 안 이미지 위치(left/top/size)는 Figma 값 그대로
+// 탭 3개와 선택지. 기본 항목의 타일 안 이미지 위치(left/top/size)는 Figma 값 그대로.
+// 표정·악세서리 항목은 몸통 위치를 맞춘 1024x1024 정렬본(*-aligned.png)을 쓰며, 타일 모양이 Figma 값과
+// 같게 보이도록 left/top/size 를 정렬본 기준으로 환산한 값이다. (정렬본은 미리보기용 한 박스에 그대로 들어간다)
 export type TabKey = 'face' | 'beak' | 'accessory';
 
 export const TABS: { key: TabKey; label: string }[] = [
@@ -38,12 +40,12 @@ const beak = (
 export const ITEMS: Record<TabKey, Item[]> = {
   face: [
     full(require('../../../assets/customize/face-0.png'), -9, 10, 130),
-    full(require('../../../assets/customize/face-3.png'), -7, 11, 125),
-    full(require('../../../assets/customize/face-5.png'), -5, 12, 125),
-    full(require('../../../assets/customize/face-1.png'), -7, 11, 125),
-    full(require('../../../assets/customize/face-4.png'), -7, 11, 125),
-    full(require('../../../assets/customize/face-6.png'), -6, 10, 128),
-    full(require('../../../assets/customize/face-2.png'), -7, 16, 125),
+    full(require('../../../assets/customize/face-3-aligned.png'), -2.21, 13.95, 123.61),
+    full(require('../../../assets/customize/face-5-aligned.png'), -4.76, 10.75, 128.48),
+    full(require('../../../assets/customize/face-1-aligned.png'), -4.45, 12.11, 126.74),
+    full(require('../../../assets/customize/face-4-aligned.png'), -5.02, 9.75, 128.48),
+    full(require('../../../assets/customize/face-6-aligned.png'), -5.52, 11.25, 129.07),
+    full(require('../../../assets/customize/face-2-aligned.png'), -2.79, 14.54, 125),
   ],
   beak: [
     full(require('../../../assets/customize/beak-0.png'), -9, 10, 130),
@@ -56,19 +58,22 @@ export const ITEMS: Record<TabKey, Item[]> = {
   ],
   accessory: [
     full(require('../../../assets/customize/acc-0.png'), -9, 10, 130),
-    full(require('../../../assets/customize/acc-4.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-7.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-1.png'), -4, 12, 130),
-    full(require('../../../assets/customize/acc-5.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-8.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-2.png'), -4, 12, 130),
-    full(require('../../../assets/customize/acc-6.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-9.png'), -7, 12, 130),
-    full(require('../../../assets/customize/acc-3.png'), -4, 12, 130),
+    full(require('../../../assets/customize/acc-4-aligned.png'), -3.84, 12.15, 129.64),
+    full(require('../../../assets/customize/acc-7-aligned.png'), -8.64, 11.93, 131.09),
+    full(require('../../../assets/customize/acc-1-aligned.png'), -3.84, 14.88, 128.55),
+    full(require('../../../assets/customize/acc-5-aligned.png'), -3.59, 15.22, 128.19),
+    full(require('../../../assets/customize/acc-8-aligned.png'), -6.34, 10.34, 132.17),
+    full(require('../../../assets/customize/acc-2-aligned.png'), -5.43, 13.82, 129.28),
+    full(require('../../../assets/customize/acc-6-aligned.png'), -4.78, 10.72, 132.17),
+    full(require('../../../assets/customize/acc-9-aligned.png'), -6.59, 11.51, 130.72),
+    full(require('../../../assets/customize/acc-3-aligned.png'), -5.51, 12.12, 131.09),
   ],
 };
 
-export const BEAK_BASE_SOURCE = require('../../../assets/customize/beak-base.png');
+// 기본 오리 미리보기용 정사각 이미지 (face-0 을 가로 늘림만 되돌린 것. 타일 썸네일은 원본 face-0 을 그대로 쓴다)
+export const DEFAULT_PREVIEW_SOURCE = require('../../../assets/customize/face-0-aligned.png');
+
+export const BEAK_BASE_SOURCE =require('../../../assets/customize/beak-base.png');
 export const BEAK_BASE_SIZE = { width: 140.822, height: 150.218 };
 export const BEAK_OVERLAY_SIZE = { width: 42.948, height: 26.985 };
 
