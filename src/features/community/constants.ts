@@ -64,6 +64,7 @@ export const communityLayout = {
   fabRight: 16,
   fabHeight: 48,
   inputHeight: 48,
+  writeContentMinHeight: 240,
 } as const;
 
 // 2차: 글쓰기·댓글·반응 등 쓰기 기능 문구
