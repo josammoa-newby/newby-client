@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Diary } from '@/api';
@@ -5,7 +6,7 @@ import { Button } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { diaryColors } from '../constants';
 import { AnalysisCard } from '../write/AnalysisCard';
-import { MIN_ANALYZE_LENGTH } from '../write/constants';
+import { MIN_ANALYZE_LENGTH, moodIcon, writeLayout } from '../write/constants';
 import { formatKstTime } from './format';
 
 type Props = {
@@ -20,6 +21,8 @@ type Props = {
 // 일기 한 개 카드 (Figma 디자인 없음, 임시 UI). 상태는 모르고 그리기만 한다
 export function DiaryCard({ diary, analyzing, analyzeError, onEdit, onDelete, onAnalyze }: Props) {
   const time = formatKstTime(diary.createdAt);
+  // 예전 감정 값(뿌듯 등)은 아이콘 없이 글자 배지만 보여 준다
+  const icon = moodIcon(diary.mood);
   const canAnalyze = diary.content.trim().length >= MIN_ANALYZE_LENGTH;
 
   let analysisArea: React.ReactNode;
@@ -58,6 +61,7 @@ export function DiaryCard({ diary, analyzing, analyzeError, onEdit, onDelete, on
           {time !== '' && <Text style={styles.time}>{time}</Text>}
           {diary.mood && (
             <View style={styles.mood}>
+              {icon && <Image source={icon} contentFit="contain" style={styles.moodIcon} />}
               <Text style={styles.moodText}>{diary.mood}</Text>
             </View>
           )}
@@ -71,6 +75,7 @@ export function DiaryCard({ diary, analyzing, analyzeError, onEdit, onDelete, on
           </Pressable>
         </View>
       </View>
+      {diary.title && <Text style={styles.titleText}>{diary.title}</Text>}
       <Text style={styles.content}>{diary.content}</Text>
       {analysisArea}
     </View>
@@ -101,10 +106,21 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   mood: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     paddingHorizontal: spacing.answerInset,
     paddingVertical: spacing.badgePaddingY,
     borderRadius: radius.circle,
     backgroundColor: diaryColors.chipBackground,
+  },
+  moodIcon: {
+    width: writeLayout.moodBadgeIconWidth,
+    height: writeLayout.moodBadgeIconHeight,
+  },
+  titleText: {
+    ...typography.header,
+    color: colors.textPrimary,
   },
   moodText: {
     ...typography.badge,

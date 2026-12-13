@@ -8,10 +8,8 @@ export type DiaryHeaderResponse = {
 };
 
 export type DiaryEntry = {
-  id: string;
-  userId: string;
   date: string; // 일기를 쓴 날 'YYYY-MM-DD'
-  createdAt: string;
+  count: number; // 그날 쓴 일기 수
 };
 
 export type DiaryCalendarResponse = {
