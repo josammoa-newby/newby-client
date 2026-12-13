@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiErrorMessage, createDiary, getDiary, updateDiary } from '@/api';
+import { apiErrorMessage, createDiary, getDiary, getMyProfile, updateDiary } from '@/api';
 import type { AwardResult, DiaryAnalysis, UpdateDiaryInput } from '@/api';
 import { ApiError } from '@/api/errors';
 import { analyzeWithRetry } from './analyze';
-import { MIN_ANALYZE_LENGTH } from './constants';
+import { MIN_ANALYZE_LENGTH, WRITE_TEXT } from './constants';
+import { clearDraft, loadDraft, saveDraft } from './draft';
+import { useTodayHasDiary } from './useTodayHasDiary';
 
 // write: 작성 중(저장 실패 포함) / saving / analyzing: 저장은 끝남 / result / analyzeFailed: 저장은 됐고 분석만 실패 / tooShort: 저장됨, 분석 안 함
 export type WritePhase = 'write' | 'saving' | 'analyzing' | 'result' | 'analyzeFailed' | 'tooShort';
@@ -17,6 +19,7 @@ export type SaveOutcome = 'unchanged' | 'submitted';
 
 // editId 가 있으면 그 일기를 불러와 수정하는 모드, 없으면 새로 쓰기
 export function useDiaryWrite(editId?: string) {
+  const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [mood, setMood] = useState<string | null>(null);
   const [phase, setPhase] = useState<WritePhase>('write');
@@ -25,9 +28,14 @@ export function useDiaryWrite(editId?: string) {
   const [reward, setReward] = useState<AwardResult | null>(null);
   const [loadState, setLoadState] = useState<LoadState>(editId ? 'loading' : 'ready');
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  // 오늘 이미 쓴 일기가 있는지. 모르면(조회 중/실패) null → +20xp 칩을 숨긴다
+  const { hasDiary: todayHasDiary, markHasDiary } = useTodayHasDiary(!editId);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userId = useRef<string | null>(null);
   const diaryId = useRef<string | null>(null);
   // 수정 모드: 불러온 원본 (변경 여부 비교용)
-  const original = useRef<{ content: string; mood: string | null } | null>(null);
+  const original = useRef<{ title: string; content: string; mood: string | null } | null>(null);
   // 상태 반영 전의 연타를 막기 위한 동기 잠금
   const busy = useRef(false);
   const mounted = useRef(true);
@@ -36,8 +44,40 @@ export function useDiaryWrite(editId?: string) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => {
+      if (mounted.current) setToast(null);
+    }, 2000);
+  }, []);
+
+  // 새로 쓰기: 사용자 id 확인 → 임시저장 불러오기
+  useEffect(() => {
+    if (editId) return;
+    void (async () => {
+      let id: string;
+      try {
+        id = (await getMyProfile()).id;
+      } catch {
+        return; // 임시저장을 쓸 수 없고 칩도 숨긴다
+      }
+      if (!mounted.current) return;
+      userId.current = id;
+
+      const draft = await loadDraft(id);
+      if (!draft || !mounted.current) return;
+      // 불러오는 사이 사용자가 이미 입력했다면 덮어쓰지 않는다
+      setTitle((t) => (t === '' ? draft.title : t));
+      setContent((c) => (c === '' ? draft.content : c));
+      setMood((m) => (m === null ? draft.mood : m));
+      showToast(WRITE_TEXT.draftLoaded);
+    })();
+  }, [editId, showToast]);
 
   const loadOriginal = useCallback(async () => {
     if (!editId) return;
@@ -46,7 +86,8 @@ export function useDiaryWrite(editId?: string) {
     try {
       const diary = await getDiary(editId);
       if (!mounted.current) return;
-      original.current = { content: diary.content.trim(), mood: diary.mood };
+      original.current = { title: diary.title ?? '', content: diary.content.trim(), mood: diary.mood };
+      setTitle(diary.title ?? '');
       setContent(diary.content);
       setMood(diary.mood);
       setLoadState('ready');
@@ -105,7 +146,12 @@ export function useDiaryWrite(editId?: string) {
     setError(null);
     setPhase('saving');
     try {
-      const saved = await createDiary({ content: text, mood: mood ?? undefined });
+      const saved = await createDiary({
+        content: text,
+        mood: mood ?? undefined,
+        // 공백뿐인 제목은 보내지 않는다
+        title: title.trim() || undefined,
+      });
       diaryId.current = saved.id;
       // 그날 첫 일기에만 경험치가 지급된다. 없으면(null) 아무것도 보여주지 않는다
       if (saved.reward && saved.reward.gainedXp > 0 && mounted.current) setReward(saved.reward);
@@ -119,8 +165,11 @@ export function useDiaryWrite(editId?: string) {
       return;
     }
     busy.current = false;
+    // 서버 저장에 성공했을 때만 임시저장을 지운다 (실패하면 남겨 둔다)
+    markHasDiary();
+    if (userId.current) void clearDraft(userId.current);
     afterSaved(text);
-  }, [content, mood, afterSaved]);
+  }, [title, content, mood, afterSaved, markHasDiary]);
 
   const saveEdit = useCallback(async (): Promise<SaveOutcome | undefined> => {
     const base = original.current;
@@ -129,6 +178,8 @@ export function useDiaryWrite(editId?: string) {
 
     const nextMood = mood ?? null;
     const patch: UpdateDiaryInput = {};
+    const nextTitle = title.trim();
+    if (nextTitle !== base.title) patch.title = nextTitle === '' ? null : nextTitle;
     if (text !== base.content) patch.content = text;
     if (nextMood !== base.mood) {
       // 기분 해제는 서버 규칙에 맞춰 빈 문자열로 보낸다 (서버가 null 로 저장)
@@ -154,7 +205,19 @@ export function useDiaryWrite(editId?: string) {
     // content/mood 가 바뀌면 서버가 기존 분석을 비우므로 다시 분석한다
     afterSaved(text);
     return 'submitted';
-  }, [editId, content, mood, afterSaved]);
+  }, [editId, title, content, mood, afterSaved]);
+
+  // 임시저장: 이 기기에만 저장한다. 서버 저장과 분석 흐름에는 관여하지 않는다
+  const saveDraftNow = useCallback(async () => {
+    if (editId || busy.current) return;
+    if (title.trim() === '' && content.trim() === '' && mood === null) {
+      showToast(WRITE_TEXT.draftEmpty);
+      return;
+    }
+    const id = userId.current;
+    const ok = id ? await saveDraft(id, { title, content, mood }) : false;
+    if (mounted.current) showToast(ok ? WRITE_TEXT.draftSaved : WRITE_TEXT.draftFailed);
+  }, [editId, title, content, mood, showToast]);
 
   const save = useCallback(
     async (): Promise<SaveOutcome | undefined> => (editId ? saveEdit() : saveNew().then(() => 'submitted')),
@@ -166,6 +229,8 @@ export function useDiaryWrite(editId?: string) {
     loadState,
     loadError,
     reloadOriginal: loadOriginal,
+    title,
+    setTitle,
     content,
     setContent,
     mood,
@@ -177,5 +242,8 @@ export function useDiaryWrite(editId?: string) {
     trimmedLength,
     save,
     retryAnalyze: analyze,
+    toast,
+    todayHasDiary,
+    saveDraft: saveDraftNow,
   };
 }

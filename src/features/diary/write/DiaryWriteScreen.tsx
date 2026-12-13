@@ -16,9 +16,20 @@ import { Button } from '@/components';
 import { colors, opacity, radius, size, spacing, typography } from '@/theme';
 import { DiaryError, DiaryLoading } from '../DiaryStatus';
 import { AnalysisCard } from './AnalysisCard';
-import { MAX_CONTENT_LENGTH, MIN_ANALYZE_LENGTH, writeLayout } from './constants';
+import { todayKst } from '../calendarAdapter';
+import { diaryColors } from '../constants';
+import { formatDateLabel } from '../utils';
+import {
+  DIARY_XP_REWARD,
+  MAX_CONTENT_LENGTH,
+  MAX_TITLE_LENGTH,
+  MIN_ANALYZE_LENGTH,
+  writeLayout,
+  writeText,
+} from './constants';
 import { MoodChips } from './MoodChips';
-import { RewardBanner } from './RewardBanner';
+import { SavedHero } from './SavedHero';
+import { Toast } from './Toast';
 import { useDiaryWrite } from './useDiaryWrite';
 
 const close = () => {
@@ -34,6 +45,8 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   const savedLabel = w.isEdit ? '일기가 수정됐어요' : '일기가 저장됐어요';
   const empty = w.trimmedLength === 0;
   const tooShort = !empty && w.trimmedLength < MIN_ANALYZE_LENGTH;
+  // 오늘 첫 일기일 때만 경험치 칩을 보여 준다 (수정 모드·조회 전/실패는 숨김)
+  const showXpChip = !w.isEdit && w.todayHasDiary === false;
 
   let body: React.ReactNode;
   if (w.loadState === 'loading') {
@@ -45,6 +58,7 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'result' && w.analysis) {
     body = (
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <SavedHero reward={w.reward} title={savedLabel} />
         <Text style={styles.heading}>오늘의 일기 분석</Text>
         <AnalysisCard analysis={w.analysis} />
         <Button title="확인" onPress={close} />
@@ -53,7 +67,8 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'analyzeFailed') {
     body = (
       <View style={styles.centered}>
-        <Text style={styles.message}>{`${savedLabel}. 분석은 다시 시도할 수 있어요`}</Text>
+        <SavedHero reward={w.reward} title={savedLabel} />
+        <Text style={styles.message}>분석은 다시 시도할 수 있어요</Text>
         {w.error && <Text style={styles.caption}>{w.error}</Text>}
         <Button title="분석 다시 시도" onPress={w.retryAnalyze} />
         <Pressable accessibilityRole="button" hitSlop={8} onPress={close}>
@@ -64,7 +79,7 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'tooShort') {
     body = (
       <View style={styles.centered}>
-        <Text style={styles.message}>{savedLabel}</Text>
+        <SavedHero reward={w.reward} title={savedLabel} />
         <Text style={styles.caption}>{`${MIN_ANALYZE_LENGTH}자 이상 쓰면 AI 분석을 받을 수 있어요`}</Text>
         <Button title="확인" onPress={close} />
       </View>
@@ -81,36 +96,70 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.inputBox}>
-            <TextInput
-              multiline
-              editable={!saving}
-              value={w.content}
-              onChangeText={w.setContent}
-              maxLength={MAX_CONTENT_LENGTH}
-              placeholder="오늘 하루는 어땠나요?"
-              placeholderTextColor={colors.placeholder}
-              textAlignVertical="top"
-              style={styles.input}
-            />
-            <Text style={styles.counter}>{`${w.content.length}/${MAX_CONTENT_LENGTH}`}</Text>
-          </View>
-          {tooShort && (
-            <Text style={styles.caption}>{`${MIN_ANALYZE_LENGTH}자 이상 쓰면 AI 분석을 받을 수 있어요`}</Text>
-          )}
+          {!w.isEdit && <Text style={styles.date}>{formatDateLabel(todayKst())}</Text>}
 
-          <View style={styles.moodSection}>
-            <Text style={styles.label}>오늘의 기분 (선택)</Text>
+          <View style={styles.section}>
+            <Text style={styles.question}>오늘의 하루는 어땠나요?</Text>
             <MoodChips value={w.mood} onChange={w.setMood} />
           </View>
 
+          <View style={styles.section}>
+            <Text style={styles.label}>제목</Text>
+            <TextInput
+              editable={!saving}
+              value={w.title}
+              onChangeText={w.setTitle}
+              maxLength={MAX_TITLE_LENGTH}
+              placeholder="제목을 입력해 주세요"
+              placeholderTextColor={colors.placeholder}
+              returnKeyType="next"
+              style={styles.titleInput}
+            />
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.label}>무슨 일이 있었나요?</Text>
+            <View style={styles.inputBox}>
+              <TextInput
+                multiline
+                editable={!saving}
+                value={w.content}
+                onChangeText={w.setContent}
+                maxLength={MAX_CONTENT_LENGTH}
+                placeholder="오늘 있었던 일을 자유롭게 적어 보세요"
+                placeholderTextColor={colors.placeholder}
+                textAlignVertical="top"
+                style={styles.input}
+              />
+              <Text style={styles.counter}>{`${w.content.length}/${MAX_CONTENT_LENGTH}`}</Text>
+            </View>
+            {tooShort && (
+              <Text style={styles.caption}>{`${MIN_ANALYZE_LENGTH}자 이상 쓰면 AI 분석을 받을 수 있어요`}</Text>
+            )}
+          </View>
+
+          <View style={styles.notice}>
+            <Image source={require('../../../../assets/mood-normal.png')} contentFit="contain" style={styles.noticeIcon} />
+            <Text style={styles.noticeText}>
+              저장하면 뉴비 AI가 <Text style={styles.noticeBold}>반복되는 실수 패턴</Text>을 찾아 내일의 미션으로 추천해
+              드려요. AI 분석은 참고용이에요.
+            </Text>
+          </View>
+
           {w.error && <Text style={styles.error}>{w.error}</Text>}
-          <Button
-            title={w.isEdit ? '수정 완료' : '저장'}
-            loading={saving}
-            onPress={empty ? undefined : () => void w.save().then((outcome) => outcome === 'unchanged' && close())}
-            style={empty ? styles.disabled : undefined}
-          />
+          <View>
+            <Button
+              title={w.isEdit ? '수정 완료' : '기록 완료'}
+              loading={saving}
+              onPress={empty ? undefined : () => void w.save().then((outcome) => outcome === 'unchanged' && close())}
+              style={empty ? styles.disabled : undefined}
+            />
+            {showXpChip && (
+              <View pointerEvents="none" style={styles.xpChip}>
+                <Text style={styles.xpChipText}>{`+${DIARY_XP_REWARD}xp`}</Text>
+              </View>
+            )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     );
@@ -119,13 +168,22 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="뒤로가기" hitSlop={16} onPress={close}>
-          <Image source={require('../../../../assets/signup/back-arrow.svg')} style={styles.back} />
-        </Pressable>
+        <View style={[styles.headerSide, styles.headerLeft]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="뒤로가기" hitSlop={16} onPress={close}>
+            <Image source={require('../../../../assets/signup/back-arrow.svg')} style={styles.back} />
+          </Pressable>
+        </View>
         <Text style={styles.title}>{w.isEdit ? '일기 수정' : '일기 쓰기'}</Text>
+        <View style={[styles.headerSide, styles.headerRight]}>
+          {!w.isEdit && w.phase === 'write' && (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void w.saveDraft()}>
+              <Text style={styles.draftText}>임시저장</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
-      {w.reward && <RewardBanner reward={w.reward} />}
       {body}
+      <Toast message={w.toast} />
     </View>
   );
 }
@@ -141,9 +199,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
     paddingHorizontal: spacing.screenPadding,
     paddingVertical: spacing.lg,
+  },
+  headerSide: {
+    width: writeLayout.headerSide,
+  },
+  headerLeft: {
+    alignItems: 'flex-start',
+  },
+  headerRight: {
+    alignItems: 'flex-end',
   },
   back: {
     width: size.backArrowWidth,
@@ -151,6 +217,8 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.header,
+    flex: 1,
+    textAlign: 'center',
     color: colors.textPrimary,
   },
   content: {
@@ -163,7 +231,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   inputBox: {
-    minHeight: writeLayout.inputMinHeight,
+    minHeight: writeLayout.bodyMinHeight,
     padding: spacing.lg,
     borderRadius: radius.input,
     borderWidth: 1,
@@ -173,7 +241,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.body,
     flex: 1,
-    minHeight: writeLayout.inputMinHeight - spacing.lg * 4,
+    minHeight: writeLayout.bodyMinHeight - spacing.lg * 4,
     color: colors.textPrimary,
   },
   counter: {
@@ -181,8 +249,62 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     color: colors.textMuted,
   },
-  moodSection: {
+  section: {
     gap: spacing.sm,
+  },
+  date: {
+    ...writeText.date,
+    color: colors.textPrimary,
+  },
+  question: {
+    ...writeText.question,
+    color: colors.textLabel,
+  },
+  draftText: {
+    ...typography.action,
+    color: colors.textMuted,
+  },
+  titleInput: {
+    ...typography.body,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    borderColor: colors.line,
+    color: colors.textPrimary,
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.input,
+    backgroundColor: colors.surfaceSelected,
+  },
+  noticeIcon: {
+    width: writeLayout.noticeIcon,
+    height: writeLayout.noticeIcon,
+  },
+  noticeText: {
+    ...typography.caption,
+    flex: 1,
+    color: colors.textBody,
+  },
+  noticeBold: {
+    fontWeight: 'bold',
+  },
+  xpChip: {
+    position: 'absolute',
+    top: writeLayout.xpChipTop,
+    right: writeLayout.xpChipRight,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.badgePaddingY,
+    borderRadius: radius.circle,
+    backgroundColor: diaryColors.chipBackground,
+  },
+  xpChipText: {
+    ...typography.badge,
+    color: colors.primary,
   },
   label: {
     ...typography.label,

@@ -31,6 +31,8 @@ export type AnalyzeDiaryResult = {
 export type Diary = {
   id: string;
   date: string;
+  // 제목. 없으면 null (예전에 쓴 일기는 모두 null)
+  title: string | null;
   content: string;
   mood: string | null;
   source: DiarySource;
@@ -49,6 +51,8 @@ export type DiaryCreated = Diary & {
 export type CreateDiaryInput = {
   // 'YYYY-MM-DD'. 없으면 서버가 KST 오늘로 정한다.
   date?: string;
+  // 앞뒤 공백 제거 후 1~50자. 빈 문자열이나 null 이면 서버가 제목 없음(null)으로 저장한다
+  title?: string | null;
   // 필수, 앞뒤 공백 제거 후 1~2000자
   content: string;
   // 최대 20자
@@ -61,6 +65,8 @@ export type CreateDiaryInput = {
 // 보낸 필드만 수정되고, 최소 1개는 있어야 한다.
 export type UpdateDiaryInput = {
   date?: string;
+  // null 이나 빈 문자열이면 제목을 지운다
+  title?: string | null;
   content?: string;
   mood?: string | null;
 };
@@ -88,6 +94,20 @@ export function listDiaries(params: ListDiariesParams = {}): Promise<Diary[]> {
   if (params.to) query.push(`to=${encodeURIComponent(params.to)}`);
   if (params.limit !== undefined) query.push(`limit=${params.limit}`);
   return request<Diary[]>(`/api/diaries${query.length > 0 ? `?${query.join('&')}` : ''}`, { auth: true });
+}
+
+// 월 캘린더용 요약 (GET /api/diaries/calendar). 일기가 있는 날짜만 날짜 오름차순으로 온다. 본문은 없다
+export type DiaryCalendarDay = {
+  date: string;
+  count: number;
+};
+
+// from, to 는 'YYYY-MM-DD' (포함). 양 끝을 포함해 최대 62일
+export function listDiaryCalendar(from: string, to: string): Promise<DiaryCalendarDay[]> {
+  return request<DiaryCalendarDay[]>(
+    `/api/diaries/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    { auth: true },
+  );
 }
 
 export function getDiary(id: string): Promise<Diary> {

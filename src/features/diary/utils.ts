@@ -6,6 +6,15 @@ export function formatMonthTitle(year: number, month: number): string {
   return `${String(year).slice(-2)}년 ${month}월`;
 }
 
+const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'] as const;
+
+// '9월 18일 금요일'. dateKey 는 'YYYY-MM-DD'
+export function formatDateLabel(dateKey: string): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${month}월 ${day}일 ${WEEKDAY_NAMES[weekday]}`;
+}
+
 export function formatRecordMessage(count: number): string {
   return count > 0 ? `이번달 ${count}개의 기록을 남기셨어요!` : '이번달 첫 기록을 남겨보세요!';
 }

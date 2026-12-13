@@ -20,7 +20,7 @@ export function DeleteConfirmModal({ visible, revokesXp, deleting, error, onCanc
       <View style={styles.backdrop}>
         <View style={styles.dialog}>
           <Text style={styles.title}>이 일기를 삭제할까요?</Text>
-          {revokesXp && <Text style={styles.body}>삭제하면 받은 경험치 10 XP가 회수돼요</Text>}
+          {revokesXp && <Text style={styles.body}>이 일기로 받은 경험치가 있으면 함께 회수돼요</Text>}
           {error && <Text style={styles.error}>{error}</Text>}
           <View style={styles.buttons}>
             <Pressable
