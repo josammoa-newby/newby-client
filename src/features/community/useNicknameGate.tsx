@@ -9,6 +9,11 @@ import { NicknameSheet } from './NicknameSheet';
 // 닉네임이 있다고 확인된 값. 앱 실행 중 화면이 바뀌어도 다시 조회하지 않는다 (없으면 캐시하지 않는다)
 let cachedNickname: string | null = null;
 
+// 닉네임을 다른 곳(프로필 수정 등)에서 바꾸거나 로그아웃·탈퇴할 때 캐시를 맞춘다. null 이면 다음에 다시 조회한다
+export function setCachedNickname(value: string | null): void {
+  cachedNickname = value;
+}
+
 // 제어문자(줄바꿈·탭 등)는 서버가 거절하므로 입력에서 미리 뺀다
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 
