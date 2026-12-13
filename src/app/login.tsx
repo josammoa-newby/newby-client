@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { login } from '@/api';
 import { Button, Checkbox, SocialButton, TextField } from '@/components';
 import { authErrorMessage } from '@/features/auth/errorMessage';
+import { takeFlash } from '@/features/community/flash';
+import { useToast } from '@/features/community/useToast';
+import { Toast } from '@/features/diary/write/Toast';
 import { colors, layout, size, spacing, typography } from '@/theme';
 
 // 에러 문구와 색은 Figma에 없는 임시 디자인 (에러 전용 색 토큰 없음)
@@ -29,6 +32,15 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   // state 갱신 전에 연속으로 눌러도 중복 요청이 나가지 않게 막는다
   const submitting = useRef(false);
+  const toast = useToast();
+
+  // 회원 탈퇴 직후 등 다른 화면이 남긴 안내를 한 번 보여 준다
+  useFocusEffect(
+    useCallback(() => {
+      const message = takeFlash();
+      if (message) toast.show(message);
+    }, [toast.show]),
+  );
 
   const handleLogin = async () => {
     if (submitting.current) return;
@@ -152,6 +164,7 @@ export default function Login() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Toast message={toast.message} />
     </View>
   );
 }
