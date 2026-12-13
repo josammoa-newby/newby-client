@@ -64,9 +64,7 @@ export function VoteSection({ poll, loading, error, onPress, onRetry }: Props) {
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
         <View style={styles.textBlock}>
           <Text style={styles.question}>{poll.question}</Text>
-          {results && (
-            <Text style={styles.count}>{`${formatVoteCount(poll.totalVotes)}명이 투표했어요!`}</Text>
-          )}
+          <Text style={styles.count}>{`${formatVoteCount(poll.totalVotes)}명이 투표했어요!`}</Text>
         </View>
         <View style={styles.choices}>
           {pollChoiceKeys.map((key: PollChoice) => {
