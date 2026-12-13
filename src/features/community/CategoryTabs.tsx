@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   tab: {
     paddingVertical: spacing.md,
     borderBottomWidth: communityLayout.tabBorder,
-    borderBottomColor: colors.line, // 아래 구분선과 같은 색이라 선이 끊겨 보이지 않는다
+    borderBottomColor: 'transparent', // 비활성 탭 아래에는 아무것도 그리지 않아 행 전체의 얇은 구분선만 보인다
     marginBottom: -1, // 아래 구분선 위에 겹쳐 그린다
   },
   tabSelected: {

@@ -6,20 +6,27 @@ import type { CommunityReaction } from './types';
 
 type Props = {
   reactions: CommunityReaction[];
+  onToggle: (emoji: string) => void;
   onPressAdd: () => void;
 };
 
-// 반응 칩(이모지 + 개수). 내가 누른 것은 주황으로 강조만 하고, 아직 누를 수는 없다. "+" 는 준비 중 안내
-export function ReactionChips({ reactions, onPressAdd }: Props) {
+// 반응 칩(이모지 + 개수). 누르면 그 이모지를 토글하고, 내가 누른 것은 주황으로 강조한다. "+" 는 이모지 선택창을 연다
+export function ReactionChips({ reactions, onToggle, onPressAdd }: Props) {
   return (
     <View style={styles.row}>
       {reactions.map((reaction) => (
-        <View key={reaction.emoji} style={[styles.chip, reaction.mine ? styles.chipMine : styles.chipIdle]}>
+        <Pressable
+          key={reaction.emoji}
+          accessibilityRole="button"
+          accessibilityState={{ selected: reaction.mine }}
+          onPress={() => onToggle(reaction.emoji)}
+          style={[styles.chip, reaction.mine ? styles.chipMine : styles.chipIdle]}
+        >
           <Text style={styles.emoji}>{reaction.emoji}</Text>
           <Text style={[styles.count, { color: reaction.mine ? colors.primaryDark : colors.textLabel }]}>
             {reaction.count}
           </Text>
-        </View>
+        </Pressable>
       ))}
       <Pressable
         accessibilityRole="button"

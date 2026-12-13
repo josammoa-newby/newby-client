@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { DiaryError, DiaryLoading } from '@/features/diary/DiaryStatus';
 import { Toast } from '@/features/diary/write/Toast';
 import { CategoryTabs } from './CategoryTabs';
 import { COMMUNITY_TEXT, POPULAR_TOPIC_COUNT, communityLayout, tabToCategory } from './constants';
+import { takeFlash } from './flash';
 import { PopularTopics } from './PopularTopics';
 import { PostCard } from './PostCard';
 import type { CategoryFilter } from './types';
@@ -27,6 +28,14 @@ export function CommunityListScreen() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<CategoryFilter>('all');
   const toast = useToast();
+
+  // 글 삭제 후 돌아왔을 때 등 다른 화면이 남긴 안내를 한 번 보여 준다
+  useFocusEffect(
+    useCallback(() => {
+      const message = takeFlash();
+      if (message) toast.show(message);
+    }, [toast.show]),
+  );
 
   const list = useCommunityPosts({ category: tabToCategory(tab), sort: 'latest' });
   // 카테고리 탭과 무관하게 항상 전체 인기
@@ -92,7 +101,7 @@ export function CommunityListScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => toast.show(COMMUNITY_TEXT.comingSoon)}
+        onPress={() => router.push('/community/write')}
         style={[styles.fab, { bottom: communityLayout.fabBottom + insets.bottom }]}
       >
         <Text style={styles.fabText}>{COMMUNITY_TEXT.write}</Text>
