@@ -53,14 +53,8 @@ export function CalendarTab() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="일기 쓰기"
-        // 오늘 일기가 없으면 새로 쓰고, 이미 있으면 오늘 일기 상세로 간다
-        onPress={() => {
-          if (recordedDates.has(data.today)) {
-            router.push({ pathname: '/diary-detail', params: { date: data.today } });
-          } else {
-            router.push('/diary-write');
-          }
-        }}
+        // 하루에 여러 개 쓸 수 있으므로 오늘 일기 유무와 상관없이 항상 작성 화면으로 간다 (일기 보기는 날짜 탭)
+        onPress={() => router.push('/diary-write')}
         style={styles.fab}
       >
         <Image source={require('../../../assets/diary/plus.svg')} style={styles.fabIcon} />
