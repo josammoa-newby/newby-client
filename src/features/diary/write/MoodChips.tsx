@@ -51,8 +51,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cellIdle: {
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+    borderColor: colors.surface, // 테두리 없는 모양. 선택 때 크기가 변하지 않게 배경과 같은 색으로 둔다
+    backgroundColor: colors.surface,
   },
   cellSelected: {
     borderColor: colors.primary,

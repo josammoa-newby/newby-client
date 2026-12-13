@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiErrorMessage, createDiary, getDiary, getMyProfile, listDiaryCalendar, updateDiary } from '@/api';
+import { apiErrorMessage, createDiary, getDiary, getMyProfile, updateDiary } from '@/api';
 import type { AwardResult, DiaryAnalysis, UpdateDiaryInput } from '@/api';
 import { ApiError } from '@/api/errors';
-import { todayKst } from '../calendarAdapter';
 import { analyzeWithRetry } from './analyze';
 import { MIN_ANALYZE_LENGTH, WRITE_TEXT } from './constants';
 import { clearDraft, loadDraft, saveDraft } from './draft';
+import { useTodayHasDiary } from './useTodayHasDiary';
 
 // write: 작성 중(저장 실패 포함) / saving / analyzing: 저장은 끝남 / result / analyzeFailed: 저장은 됐고 분석만 실패 / tooShort: 저장됨, 분석 안 함
 export type WritePhase = 'write' | 'saving' | 'analyzing' | 'result' | 'analyzeFailed' | 'tooShort';
@@ -29,8 +29,8 @@ export function useDiaryWrite(editId?: string) {
   const [loadState, setLoadState] = useState<LoadState>(editId ? 'loading' : 'ready');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  // 오늘 이미 쓴 일기가 있는지. 모르면(조회 전/실패) null → +20xp 칩을 숨긴다
-  const [todayHasDiary, setTodayHasDiary] = useState<boolean | null>(null);
+  // 오늘 이미 쓴 일기가 있는지. 모르면(조회 중/실패) null → +20xp 칩을 숨긴다
+  const { hasDiary: todayHasDiary, markHasDiary } = useTodayHasDiary(!editId);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userId = useRef<string | null>(null);
   const diaryId = useRef<string | null>(null);
@@ -56,7 +56,7 @@ export function useDiaryWrite(editId?: string) {
     }, 2000);
   }, []);
 
-  // 새로 쓰기: 사용자 id 확인 → 오늘 일기 여부 조회 + 임시저장 불러오기
+  // 새로 쓰기: 사용자 id 확인 → 임시저장 불러오기
   useEffect(() => {
     if (editId) return;
     void (async () => {
@@ -68,13 +68,6 @@ export function useDiaryWrite(editId?: string) {
       }
       if (!mounted.current) return;
       userId.current = id;
-
-      const today = todayKst();
-      listDiaryCalendar(today, today)
-        .then((days) => {
-          if (mounted.current) setTodayHasDiary(days.some((d) => d.date === today && d.count > 0));
-        })
-        .catch(() => {});
 
       const draft = await loadDraft(id);
       if (!draft || !mounted.current) return;
@@ -173,9 +166,10 @@ export function useDiaryWrite(editId?: string) {
     }
     busy.current = false;
     // 서버 저장에 성공했을 때만 임시저장을 지운다 (실패하면 남겨 둔다)
+    markHasDiary();
     if (userId.current) void clearDraft(userId.current);
     afterSaved(text);
-  }, [title, content, mood, afterSaved]);
+  }, [title, content, mood, afterSaved, markHasDiary]);
 
   const saveEdit = useCallback(async (): Promise<SaveOutcome | undefined> => {
     const base = original.current;

@@ -15,10 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components';
 import { colors, opacity, radius, size, spacing, typography } from '@/theme';
 import { DiaryError, DiaryLoading } from '../DiaryStatus';
-import { DuckIcon } from '../DuckIcon';
 import { AnalysisCard } from './AnalysisCard';
 import { todayKst } from '../calendarAdapter';
-import { diaryColors, diaryLayout } from '../constants';
+import { diaryColors } from '../constants';
 import { formatDateLabel } from '../utils';
 import {
   DIARY_XP_REWARD,
@@ -26,9 +25,10 @@ import {
   MAX_TITLE_LENGTH,
   MIN_ANALYZE_LENGTH,
   writeLayout,
+  writeText,
 } from './constants';
 import { MoodChips } from './MoodChips';
-import { RewardBanner } from './RewardBanner';
+import { SavedHero } from './SavedHero';
 import { Toast } from './Toast';
 import { useDiaryWrite } from './useDiaryWrite';
 
@@ -58,6 +58,7 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'result' && w.analysis) {
     body = (
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <SavedHero reward={w.reward} title={savedLabel} />
         <Text style={styles.heading}>오늘의 일기 분석</Text>
         <AnalysisCard analysis={w.analysis} />
         <Button title="확인" onPress={close} />
@@ -66,7 +67,8 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'analyzeFailed') {
     body = (
       <View style={styles.centered}>
-        <Text style={styles.message}>{`${savedLabel}. 분석은 다시 시도할 수 있어요`}</Text>
+        <SavedHero reward={w.reward} title={savedLabel} />
+        <Text style={styles.message}>분석은 다시 시도할 수 있어요</Text>
         {w.error && <Text style={styles.caption}>{w.error}</Text>}
         <Button title="분석 다시 시도" onPress={w.retryAnalyze} />
         <Pressable accessibilityRole="button" hitSlop={8} onPress={close}>
@@ -77,7 +79,7 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   } else if (w.phase === 'tooShort') {
     body = (
       <View style={styles.centered}>
-        <Text style={styles.message}>{savedLabel}</Text>
+        <SavedHero reward={w.reward} title={savedLabel} />
         <Text style={styles.caption}>{`${MIN_ANALYZE_LENGTH}자 이상 쓰면 AI 분석을 받을 수 있어요`}</Text>
         <Button title="확인" onPress={close} />
       </View>
@@ -137,9 +139,7 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
           </View>
 
           <View style={styles.notice}>
-            <View style={styles.noticeIcon}>
-              <DuckIcon recorded />
-            </View>
+            <Image source={require('../../../../assets/mood-normal.png')} contentFit="contain" style={styles.noticeIcon} />
             <Text style={styles.noticeText}>
               저장하면 뉴비 AI가 <Text style={styles.noticeBold}>반복되는 실수 패턴</Text>을 찾아 내일의 미션으로 추천해
               드려요. AI 분석은 참고용이에요.
@@ -168,17 +168,20 @@ export function DiaryWriteScreen({ editId }: { editId?: string }) {
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="뒤로가기" hitSlop={16} onPress={close}>
-          <Image source={require('../../../../assets/signup/back-arrow.svg')} style={styles.back} />
-        </Pressable>
-        <Text style={styles.title}>{w.isEdit ? '일기 수정' : '일기 쓰기'}</Text>
-        {!w.isEdit && w.phase === 'write' && (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void w.saveDraft()} style={styles.draftButton}>
-            <Text style={styles.draftText}>임시저장</Text>
+        <View style={[styles.headerSide, styles.headerLeft]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="뒤로가기" hitSlop={16} onPress={close}>
+            <Image source={require('../../../../assets/signup/back-arrow.svg')} style={styles.back} />
           </Pressable>
-        )}
+        </View>
+        <Text style={styles.title}>{w.isEdit ? '일기 수정' : '일기 쓰기'}</Text>
+        <View style={[styles.headerSide, styles.headerRight]}>
+          {!w.isEdit && w.phase === 'write' && (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void w.saveDraft()}>
+              <Text style={styles.draftText}>임시저장</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
-      {w.reward && <RewardBanner reward={w.reward} />}
       {body}
       <Toast message={w.toast} />
     </View>
@@ -196,9 +199,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
     paddingHorizontal: spacing.screenPadding,
     paddingVertical: spacing.lg,
+  },
+  headerSide: {
+    width: writeLayout.headerSide,
+  },
+  headerLeft: {
+    alignItems: 'flex-start',
+  },
+  headerRight: {
+    alignItems: 'flex-end',
   },
   back: {
     width: size.backArrowWidth,
@@ -206,6 +217,8 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.header,
+    flex: 1,
+    textAlign: 'center',
     color: colors.textPrimary,
   },
   content: {
@@ -240,15 +253,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   date: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  question: {
-    ...typography.stepTitle,
+    ...writeText.date,
     color: colors.textPrimary,
   },
-  draftButton: {
-    marginLeft: 'auto',
+  question: {
+    ...writeText.question,
+    color: colors.textLabel,
   },
   draftText: {
     ...typography.action,
@@ -272,8 +282,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSelected,
   },
   noticeIcon: {
-    width: diaryLayout.cellIcon,
-    height: diaryLayout.cellIcon,
+    width: writeLayout.noticeIcon,
+    height: writeLayout.noticeIcon,
   },
   noticeText: {
     ...typography.caption,

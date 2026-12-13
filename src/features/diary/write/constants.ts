@@ -1,5 +1,7 @@
 import type { ImageSource } from 'expo-image';
 
+import { fontFamily } from '@/theme';
+
 // 일기 작성 화면 값. 서버 규칙(docs/api.md)을 따른다.
 export const MAX_CONTENT_LENGTH = 2000;
 // 서버 title 은 앞뒤 공백 제거 후 1~50자 (비우면 제목 없음)
@@ -31,6 +33,9 @@ export const writeLayout = {
   moodIconHeight: 41,
   moodBadgeIconWidth: 22,
   moodBadgeIconHeight: 20,
+  savedMascot: 180,
+  headerSide: 72, // 헤더 좌우 칸 너비 (제목을 가운데에 두려고 양쪽을 같게)
+  noticeIcon: 36,
   xpChipTop: -10, // 기록 완료 버튼 위쪽으로 튀어나오는 양
   xpChipRight: 12,
 } as const;
@@ -41,4 +46,11 @@ export const WRITE_TEXT = {
   draftSaved: '임시저장했어요',
   draftFailed: '임시저장하지 못했어요',
   draftLoaded: '임시저장한 글을 불러왔어요',
+} as const;
+
+// theme.typography 에 같은 굵기·크기 조합이 없는 작성 화면 전용 글자 스타일 (폰트는 Noto Sans KR)
+export const writeText = {
+  date: { fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 28 },
+  question: { fontFamily: fontFamily.medium, fontSize: 15, lineHeight: 22 },
+  savedXp: { fontFamily: fontFamily.bold, fontSize: 40, lineHeight: 52 },
 } as const;
