@@ -1,28 +1,7 @@
-// 서버(DB) 응답과 같다고 가정한 타입. 날짜는 ISO 문자열.
+// 화면 표시용 O/X. 서버 선택지 키(a/b)와의 매핑은 constants.ts 의 pollChoiceView.
+// VoteComment 는 아직 화면에 쓰지 않는다 ("다른 사람 의견" 섹션은 숨김 상태)
 
 export type VoteChoice = 'O' | 'X';
-
-export type VoteOption = {
-  id: string;
-  choice: VoteChoice;
-  label: string;
-};
-
-export type Vote = {
-  id: string;
-  question: string;
-  voteDate: string; // 질문 날짜 (YYYY-MM-DD)
-  options: VoteOption[];
-  totalCount: number;
-  myChoice: VoteChoice | null;
-  createdAt: string;
-};
-
-export type VoteOptionResult = {
-  choice: VoteChoice;
-  label: string;
-  count: number;
-};
 
 export type ReactionType = 'laugh' | 'sad' | 'angry';
 
@@ -36,14 +15,4 @@ export type VoteComment = {
   reactionCount: number;
   replyCount: number;
   createdAt: string;
-};
-
-export type TodayVoteResponse = { vote: Vote };
-
-export type SubmitVoteResponse = { vote: Vote };
-
-export type VoteResultResponse = {
-  vote: Vote;
-  results: VoteOptionResult[];
-  comments: VoteComment[];
 };
