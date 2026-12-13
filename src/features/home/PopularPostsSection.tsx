@@ -4,14 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 import { homeLayout } from './constants';
 import { formatCompactCount } from './format';
-import type { PopularPost } from './mock';
+import type { CommunityPostItem } from '@/features/community/types';
 
 type Props = {
-  posts: PopularPost[];
+  posts: CommunityPostItem[];
   onPressPost: (id: string) => void;
 };
 
-// Figma: 인기글 4:271. 인기글 0개면 섹션 자체를 숨김
+// Figma: 인기글 4:271. 인기글 0개면 섹션 자체를 숨김. 좋아요 자리에는 반응한 사람 수를 보여 준다
 export function PopularPostsSection({ posts, onPressPost }: Props) {
   if (posts.length === 0) return null;
 
@@ -30,13 +30,10 @@ export function PopularPostsSection({ posts, onPressPost }: Props) {
             onPress={() => onPressPost(post.id)}
             style={styles.card}
           >
-            {post.thumbnail ? (
-              <Image source={post.thumbnail} contentFit="cover" style={styles.thumbnail} />
-            ) : (
-              <View style={[styles.thumbnail, styles.thumbnailEmpty]} />
-            )}
+            {/* 서버 글에는 썸네일이 없어 항상 빈 자리표시를 둔다 */}
+            <View style={[styles.thumbnail, styles.thumbnailEmpty]} />
             <View style={styles.info}>
-              <Text style={styles.author}>{post.authorName}</Text>
+              <Text style={styles.author}>{post.author.nickname}</Text>
               <Text numberOfLines={2} style={styles.title}>
                 {post.title}
               </Text>
@@ -47,7 +44,7 @@ export function PopularPostsSection({ posts, onPressPost }: Props) {
                     style={styles.statIcon}
                   />
                   <Text style={[styles.statCount, { color: colors.textLabel }]}>
-                    {formatCompactCount(post.likeCount)}
+                    {formatCompactCount(post.reactionPreview.reactorCount)}
                   </Text>
                 </View>
                 <View style={styles.stat}>

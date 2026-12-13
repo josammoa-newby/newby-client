@@ -4,6 +4,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components';
+import { HOME_POPULAR_COUNT } from '@/features/community/constants';
+import { useCommunityPosts } from '@/features/community/useCommunityPosts';
 import { AiPromoCard } from '@/features/home/AiPromoCard';
 import { GreetingBanner } from '@/features/home/GreetingBanner';
 import { HomeHeader } from '@/features/home/HomeHeader';
@@ -21,6 +23,8 @@ export default function Home() {
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [data, setData] = useState<HomeData | null>(null);
   const [name, setName] = useState<string | null>(null);
+  // 인기글은 서버 sort=popular 상위 N개. 실패하거나 비면 섹션이 숨겨져 홈은 그대로 보인다
+  const popular = useCommunityPosts({ sort: 'popular', limit: HOME_POPULAR_COUNT });
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -53,7 +57,7 @@ export default function Home() {
       router.push('/customize');
       return;
     }
-    // TODO: 커뮤니티 화면이 아직 없음 — 화면 생기면 연결
+    router.push('/community');
   };
 
   const handleNotificationPress = () => {
@@ -64,7 +68,7 @@ export default function Home() {
   };
 
   const handlePressPost = (id: string) => {
-    // TODO: 커뮤니티 상세 화면(/community/[id])이 아직 없음 — 화면 생기면 연결
+    router.push({ pathname: '/community/[id]', params: { id } });
   };
 
   if (status === 'loading') {
@@ -101,7 +105,7 @@ export default function Home() {
           totalCount={data.vote.totalCount}
           onPress={() => router.push('/vote')}
         />
-        <PopularPostsSection posts={data.popularPosts} onPressPost={handlePressPost} />
+        <PopularPostsSection posts={popular.items.slice(0, HOME_POPULAR_COUNT)} onPressPost={handlePressPost} />
       </ScrollView>
     </View>
   );
