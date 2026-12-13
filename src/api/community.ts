@@ -191,3 +191,51 @@ export function toggleCommunityBookmark(postId: string): Promise<{ bookmarked: b
     auth: true,
   });
 }
+
+// ---- 내 활동 (마이페이지) ----
+export type CommunitySummary = {
+  postCount: number;
+  commentCount: number;
+  acceptedCount: number;
+  savedCount: number;
+};
+
+// 저장한 글은 목록 항목에 savedAt 이 더 붙는다
+export type SavedPostItem = CommunityPostItem & { savedAt: string };
+
+// 내가 쓴 댓글. 원글 정보가 함께 온다
+export type MyCommentItem = {
+  id: string;
+  content: string;
+  createdAt: string;
+  parentId: string | null;
+  post: { id: string; title: string; category: CommunityCategory };
+  helpfulCount: number;
+};
+
+export type CursorPage<T> = { items: T[]; nextCursor: string | null };
+
+export type CursorParams = { limit?: number; cursor?: string | null };
+
+function cursorQuery({ limit, cursor }: CursorParams): string {
+  const query: string[] = [];
+  if (limit !== undefined) query.push(`limit=${limit}`);
+  if (cursor) query.push(`cursor=${encodeURIComponent(cursor)}`);
+  return query.length > 0 ? `?${query.join('&')}` : '';
+}
+
+export function getCommunitySummary(): Promise<CommunitySummary> {
+  return request<CommunitySummary>('/api/community/me/summary', { auth: true });
+}
+
+export function listMyCommunityPosts(params: CursorParams = {}): Promise<CursorPage<CommunityPostItem>> {
+  return request<CursorPage<CommunityPostItem>>(`/api/community/me/posts${cursorQuery(params)}`, { auth: true });
+}
+
+export function listMySavedPosts(params: CursorParams = {}): Promise<CursorPage<SavedPostItem>> {
+  return request<CursorPage<SavedPostItem>>(`/api/community/me/saved${cursorQuery(params)}`, { auth: true });
+}
+
+export function listMyCommunityComments(params: CursorParams = {}): Promise<CursorPage<MyCommentItem>> {
+  return request<CursorPage<MyCommentItem>>(`/api/community/me/comments${cursorQuery(params)}`, { auth: true });
+}
