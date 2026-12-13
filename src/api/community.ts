@@ -101,3 +101,93 @@ export function listCommunityComments(postId: string): Promise<CommunityComment[
     auth: true,
   });
 }
+
+// ---- 쓰기 API ----
+export type CommunityPostInput = {
+  category: CommunityCategory;
+  title: string; // 1~60자
+  content: string; // 1~3000자
+};
+
+// 바뀐 필드만 보낸다 (category 도 변경 가능)
+export type CommunityPostPatch = Partial<CommunityPostInput>;
+
+export function createCommunityPost(input: CommunityPostInput): Promise<CommunityPost> {
+  return request<CommunityPost>('/api/community/posts', { method: 'POST', body: input, auth: true });
+}
+
+export function updateCommunityPost(id: string, patch: CommunityPostPatch): Promise<CommunityPost> {
+  return request<CommunityPost>(`/api/community/posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: patch,
+    auth: true,
+  });
+}
+
+export function deleteCommunityPost(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/api/community/posts/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
+// 토글. 응답은 갱신된 reactions 전체 배열
+export function toggleCommunityReaction(postId: string, emoji: string): Promise<CommunityReaction[]> {
+  return request<CommunityReaction[]>(`/api/community/posts/${encodeURIComponent(postId)}/reactions`, {
+    method: 'POST',
+    body: { emoji },
+    auth: true,
+  });
+}
+
+export type CommunityCommentInput = {
+  content: string; // 1~1000자
+  parentId?: string; // 답글은 1단계만: 최상위 댓글 id
+};
+
+export function createCommunityComment(postId: string, input: CommunityCommentInput): Promise<CommunityReply> {
+  return request<CommunityReply>(`/api/community/posts/${encodeURIComponent(postId)}/comments`, {
+    method: 'POST',
+    body: input,
+    auth: true,
+  });
+}
+
+export function deleteCommunityComment(commentId: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/api/community/comments/${encodeURIComponent(commentId)}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
+// 토글. 본인 댓글이면 400
+export function toggleCommentHelpful(commentId: string): Promise<{ helpfulCount: number; mine: boolean }> {
+  return request<{ helpfulCount: number; mine: boolean }>(
+    `/api/community/comments/${encodeURIComponent(commentId)}/helpful`,
+    { method: 'POST', auth: true },
+  );
+}
+
+// 글쓴이만. 이미 채택된 댓글이 있으면 교체된다
+export function acceptCommunityComment(postId: string, commentId: string): Promise<{ acceptedCommentId: string }> {
+  return request<{ acceptedCommentId: string }>(`/api/community/posts/${encodeURIComponent(postId)}/accept`, {
+    method: 'POST',
+    body: { commentId },
+    auth: true,
+  });
+}
+
+export function clearCommunityAccept(postId: string): Promise<{ acceptedCommentId: null }> {
+  return request<{ acceptedCommentId: null }>(`/api/community/posts/${encodeURIComponent(postId)}/accept`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
+// 토글
+export function toggleCommunityBookmark(postId: string): Promise<{ bookmarked: boolean }> {
+  return request<{ bookmarked: boolean }>(`/api/community/posts/${encodeURIComponent(postId)}/bookmark`, {
+    method: 'POST',
+    auth: true,
+  });
+}
