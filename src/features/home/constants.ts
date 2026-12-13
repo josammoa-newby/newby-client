@@ -22,9 +22,6 @@ export const homeLayout = {
   voteTop: 40, // 뉴비 AI 카드 ~ 오늘의 투표 (기존엔 TIP 바로 다음이었으나 AI 카드가 추가되며 변경)
   voteRowGap: 15,
   voteCardRadius: 18,
-  voteChoiceWidth: 154,
-  voteChoiceHeight: 121,
-  voteChoiceGap: 12, // O/X 버튼 사이 간격 (Figma 12:1311 gap-12px)
   popularTop: 40, // 오늘의 투표 ~ 인기글 (Figma 1092 -> 1132)
   popularTitleGap: 24,
   postWidth: 263,
