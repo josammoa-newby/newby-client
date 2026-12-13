@@ -1,24 +1,27 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components';
+import { logout } from '@/api';
 import { ConfirmDialog } from '@/features/community/ConfirmDialog';
 import { takeFlash } from '@/features/community/flash';
 import { setCachedNickname } from '@/features/community/useNicknameGate';
 import { useToast } from '@/features/community/useToast';
+import { diaryColors } from '@/features/diary/constants';
 import { DiaryError, DiaryLoading } from '@/features/diary/DiaryStatus';
 import { Toast } from '@/features/diary/write/Toast';
-import { logout } from '@/api';
 import { colors, radius, spacing, typography } from '@/theme';
-import { MYPAGE_TEXT, mypageLayout } from './constants';
+import { MYPAGE_TEXT, mypageLayout, mypageText } from './constants';
+import { LevelTag } from './LevelTag';
 import { MenuRow } from './MenuRow';
 import { MypageScaffold } from './MypageScaffold';
 import { ProfileAvatar } from './ProfileAvatar';
 import { useMypageData } from './useMypageData';
 import { displayName, jobLabel, levelRatio, remainingXp } from './utils';
 
-// Figma 프로필상세(41:3155). 디자인 이미지를 직접 볼 수 없어 요청 명세 기준으로 만든 화면이다
+// Figma 프로필상세: 연회색 배경 위에 흰 카드 3개 (프로필 / XP / 설정)
 export function ProfileDetailScreen() {
   const d = useMypageData();
   const toast = useToast();
@@ -56,7 +59,6 @@ export function ProfileDetailScreen() {
     body = <DiaryError message={d.error ?? ''} onRetry={d.retry} />;
   } else {
     const { profile, overview } = d;
-    const name = displayName(profile);
     const job = jobLabel(profile.job);
     const left = remainingXp(overview);
     body = (
@@ -65,9 +67,12 @@ export function ProfileDetailScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={d.refreshing} onRefresh={() => void d.refresh()} tintColor={colors.primary} />}
       >
-        <View style={styles.card}>
-          <ProfileAvatar name={name} />
-          <Text style={styles.name}>{name}</Text>
+        <View style={[styles.card, styles.profile]}>
+          <ProfileAvatar size={mypageLayout.avatarLarge} />
+          <Text style={styles.name}>{displayName(profile)}</Text>
+          <Text style={[styles.status, !profile.statusMessage && styles.statusEmpty]}>
+            {profile.statusMessage || MYPAGE_TEXT.statusPlaceholder}
+          </Text>
           <View style={styles.chips}>
             {job && (
               <View style={styles.chip}>
@@ -75,42 +80,57 @@ export function ProfileDetailScreen() {
               </View>
             )}
             <View style={styles.chip}>
-              <Text style={styles.chipText}>{`Lv.${overview.level} ${overview.title}`}</Text>
+              <Text style={styles.chipText}>{overview.title}</Text>
             </View>
           </View>
-          <Text style={[styles.status, !profile.statusMessage && styles.statusEmpty]}>
-            {profile.statusMessage || MYPAGE_TEXT.statusPlaceholder}
-          </Text>
-
-          <View style={styles.xp}>
-            <View style={styles.xpRow}>
-              <Text style={styles.xpText}>{`${overview.xp} XP`}</Text>
-              <Text style={styles.xpSub}>
-                {left === null ? MYPAGE_TEXT.maxLevel : `${MYPAGE_TEXT.nextLevel} ${left} XP`}
-              </Text>
-            </View>
-            <View style={styles.track}>
-              <View style={[styles.fill, { width: `${Math.round(levelRatio(overview) * 100)}%` }]} />
-            </View>
-          </View>
-
-          <Button title={MYPAGE_TEXT.editProfile} onPress={() => router.push('/mypage/edit')} />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/mypage/edit')} style={styles.editButton}>
+            <Text style={styles.editText}>{MYPAGE_TEXT.editProfile}</Text>
+          </Pressable>
         </View>
 
-        <View>
-          <Text style={styles.sectionTitle}>{MYPAGE_TEXT.settings}</Text>
-          <MenuRow label={MYPAGE_TEXT.changeJob} onPress={() => router.push('/mypage/job')} />
+        <View style={[styles.card, styles.xpCard]}>
+          <View style={styles.xpHead}>
+            <View style={styles.levelRow}>
+              <LevelTag level={overview.level} filled />
+              <Text style={styles.levelTitle}>{overview.title}</Text>
+            </View>
+            <Text style={styles.xpValue}>
+              <Text style={styles.xpNow}>{overview.xp}</Text>
+              {overview.nextLevelXp === null ? ' XP' : ` / ${overview.nextLevelXp} XP`}
+            </Text>
+          </View>
+          <View style={styles.track}>
+            <LinearGradient
+              colors={[colors.primary, colors.primaryLight]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={[styles.fill, { width: `${Math.round(levelRatio(overview) * 100)}%` }]}
+            />
+          </View>
+          {/* 다음 레벨 제목은 서버가 주지 않아 "다음 레벨까지 N XP" 로 보여 준다 */}
+          <Text style={styles.xpSub}>{left === null ? MYPAGE_TEXT.maxLevel : `${MYPAGE_TEXT.nextLevel} ${left} XP`}</Text>
+        </View>
+
+        <View style={[styles.card, styles.settings]}>
+          <Text style={styles.cardTitle}>{MYPAGE_TEXT.settings}</Text>
+          <MenuRow label={MYPAGE_TEXT.changeJob} value={job ?? undefined} onPress={() => router.push('/mypage/job')} />
           <MenuRow label={MYPAGE_TEXT.notifications} onPress={() => toast.show(MYPAGE_TEXT.comingSoon)} />
           <MenuRow label={MYPAGE_TEXT.account} onPress={() => toast.show(MYPAGE_TEXT.comingSoon)} />
-          <MenuRow label={MYPAGE_TEXT.logout} onPress={() => setLogoutOpen(true)} />
-          <MenuRow label={MYPAGE_TEXT.withdraw} danger onPress={() => router.push('/mypage/withdraw')} />
+          <View style={styles.links}>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLogoutOpen(true)}>
+              <Text style={styles.link}>{MYPAGE_TEXT.logout}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/mypage/withdraw')}>
+              <Text style={styles.link}>{MYPAGE_TEXT.withdraw}</Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     );
   }
 
   return (
-    <MypageScaffold title={MYPAGE_TEXT.detailTitle}>
+    <MypageScaffold gray>
       {body}
       <ConfirmDialog
         visible={logoutOpen}
@@ -127,20 +147,31 @@ export function ProfileDetailScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.xl,
+    gap: mypageLayout.cardGap,
+    paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.xl,
   },
   card: {
+    borderRadius: radius.aiCard,
+    backgroundColor: colors.white,
+  },
+  profile: {
     alignItems: 'center',
     gap: spacing.md,
-    marginHorizontal: spacing.screenPadding,
-    padding: spacing.xl,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
+    padding: mypageLayout.cardPadding,
   },
   name: {
-    ...typography.header,
+    ...mypageText.name,
+    paddingTop: spacing.sm,
     color: colors.textPrimary,
+  },
+  status: {
+    ...typography.body,
+    textAlign: 'center',
+    color: colors.textMuted,
+  },
+  statusEmpty: {
+    color: colors.placeholder,
   },
   chips: {
     flexDirection: 'row',
@@ -148,54 +179,81 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.badgePaddingY,
+    paddingVertical: spacing.xs,
     borderRadius: radius.circle,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: diaryColors.chipBackground,
   },
   chipText: {
-    ...typography.badge,
-    color: colors.primaryDark,
+    ...typography.label,
+    color: colors.primary,
   },
-  status: {
-    ...typography.body,
-    textAlign: 'center',
-    color: colors.textBody,
-  },
-  statusEmpty: {
-    color: colors.placeholder,
-  },
-  xp: {
+  editButton: {
     alignSelf: 'stretch',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
+    alignItems: 'center',
+    marginTop: spacing.sm,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.input,
+    backgroundColor: colors.surface,
   },
-  xpRow: {
+  editText: {
+    ...typography.title,
+    color: colors.textLabel,
+  },
+  xpCard: {
+    gap: spacing.md,
+    padding: mypageLayout.cardPadding,
+  },
+  xpHead: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
-  xpText: {
-    ...typography.cardTitle,
+  levelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  levelTitle: {
+    ...typography.title,
     color: colors.textPrimary,
   },
-  xpSub: {
+  xpValue: {
     ...typography.caption,
-    color: colors.textLabel,
+    color: colors.textMuted,
+  },
+  xpNow: {
+    ...typography.cardTitle,
+    color: colors.primary,
   },
   track: {
     height: mypageLayout.xpBarHeight,
     borderRadius: radius.circle,
-    backgroundColor: colors.line,
+    backgroundColor: colors.surface,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
     borderRadius: radius.circle,
-    backgroundColor: colors.primary,
   },
-  sectionTitle: {
-    ...typography.title,
-    paddingHorizontal: spacing.screenPadding,
-    paddingBottom: spacing.sm,
+  xpSub: {
+    ...typography.body,
+    color: colors.textLabel,
+  },
+  settings: {
+    gap: spacing.md,
+    padding: mypageLayout.cardPadding,
+  },
+  cardTitle: {
+    ...mypageText.cardTitle,
     color: colors.textPrimary,
+  },
+  links: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  link: {
+    ...typography.label,
+    color: colors.textMuted,
   },
 });

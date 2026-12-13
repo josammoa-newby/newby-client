@@ -1,3 +1,5 @@
+import { fontFamily } from '@/theme';
+
 // 마이페이지 문구·레이아웃 값은 이 파일 한 곳에서만 정의한다. 직급 이름(title)은 서버 값을 그대로 쓰므로 여기에 두지 않는다
 export const MYPAGE_LIMITS = {
   nickname: 20,
@@ -18,7 +20,7 @@ export const MYPAGE_TEXT = {
   myBoss: '내 상사 관리',
   myDiary: '내가 쓴 일기',
   myPosts: '내가 쓴 질문',
-  myComments: '내가 쓴 답변',
+  myComments: '내 답변',
   savedPosts: '저장한 글',
   retry: '다시 시도',
   // 프로필 상세
@@ -79,10 +81,22 @@ export const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] 
 
 export const mypageLayout = {
   avatar: 64,
+  avatarLarge: 120,
+  cardGap: 16,
+  closeIcon: 24,
   statCardGap: 10,
-  dot: 28,
-  dotBorder: 2,
-  xpBarHeight: 10,
-  rowHeight: 56,
-  chevron: 8,
+  dot: 32,
+  checkIcon: 19,
+  xpBarHeight: 24,
+  rowHeight: 50,
+  chevron: 20,
+  cardPadding: 20,
+} as const;
+
+// theme.typography 에 같은 굵기·크기 조합이 없는 마이페이지 전용 글자 스타일 (폰트는 Noto Sans KR)
+export const mypageText = {
+  name: { fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 28 },
+  statValue: { fontFamily: fontFamily.bold, fontSize: 18, lineHeight: 26 },
+  cardTitle: { fontFamily: fontFamily.bold, fontSize: 14, lineHeight: 21 },
+  row: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 24 },
 } as const;

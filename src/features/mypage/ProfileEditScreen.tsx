@@ -18,9 +18,10 @@ import { setFlash } from '@/features/community/flash';
 import { setCachedNickname } from '@/features/community/useNicknameGate';
 import { DiaryError, DiaryLoading } from '@/features/diary/DiaryStatus';
 import { colors, opacity, radius, spacing, typography } from '@/theme';
-import { MYPAGE_LIMITS, MYPAGE_TEXT } from './constants';
+import { MYPAGE_LIMITS, MYPAGE_TEXT, mypageLayout } from './constants';
 import { mypageErrorMessage } from './errors';
 import { MypageScaffold, closeMypageScreen } from './MypageScaffold';
+import { ProfileAvatar } from './ProfileAvatar';
 import { useProfileLoad } from './useProfileLoad';
 
 // 제어문자(줄바꿈·탭 등)는 서버가 거절하므로 입력에서 미리 뺀다
@@ -107,6 +108,9 @@ export function ProfileEditScreen() {
     body = (
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.avatar}>
+            <ProfileAvatar size={mypageLayout.avatarLarge} />
+          </View>
           <View style={styles.section}>
             <Text style={styles.label}>{MYPAGE_TEXT.nickname}</Text>
             <TextInput
@@ -150,7 +154,7 @@ export function ProfileEditScreen() {
   }
 
   return (
-    <MypageScaffold title={MYPAGE_TEXT.editTitle} onBack={handleBack}>
+    <MypageScaffold icon="close" gray onBack={handleBack}>
       {body}
       <ConfirmDialog
         visible={leaveOpen}
@@ -178,6 +182,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.xl,
   },
+  avatar: {
+    alignItems: 'center',
+  },
   section: {
     gap: spacing.sm,
   },
@@ -192,6 +199,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.line,
+    backgroundColor: colors.white,
     color: colors.textPrimary,
   },
   counter: {

@@ -1,29 +1,25 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
 
-import { initialOf } from '@/features/community/utils';
-import { colors, radius, typography } from '@/theme';
-import { mypageLayout } from './constants';
+import { colors, radius } from '@/theme';
 
-// 프로필 사진 필드가 없어 표시 이름의 첫 글자를 원 안에 보여 준다
-export function ProfileAvatar({ name }: { name: string }) {
+// 프로필 아바타. 사진 변경 기능이 없어 모든 사용자에게 기본 오리 이미지를 보여 준다
+export function ProfileAvatar({ size }: { size: number }) {
   return (
-    <View style={styles.circle} accessibilityElementsHidden>
-      <Text style={styles.initial}>{initialOf(name)}</Text>
+    <View style={[styles.circle, { width: size, height: size }]} accessibilityElementsHidden>
+      <Image source={require('../../../assets/mypage/avatar-duck.png')} contentFit="cover" style={styles.image} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   circle: {
-    width: mypageLayout.avatar,
-    height: mypageLayout.avatar,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     borderRadius: radius.circle,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: colors.line,
   },
-  initial: {
-    ...typography.header,
-    color: colors.primaryDark,
+  image: {
+    width: '100%',
+    height: '100%',
   },
 });

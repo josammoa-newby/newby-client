@@ -1,23 +1,23 @@
+import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, spacing, typography } from '@/theme';
-import { mypageLayout } from './constants';
+import { mypageLayout, mypageText } from './constants';
 
 type Props = {
   label: string;
-  // 오른쪽에 보이는 값 (개수 등)
+  // 오른쪽에 보이는 값 (개수 등). 없으면 화살표만
   value?: string;
-  danger?: boolean;
   onPress: () => void;
 };
 
-// 목록 한 줄: 왼쪽 라벨, 오른쪽 값과 화살표
-export function MenuRow({ label, value, danger = false, onPress }: Props) {
+// 카드 안 목록 한 줄: 왼쪽 라벨, 오른쪽 회색 값과 화살표
+export function MenuRow({ label, value, onPress }: Props) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
-      <Text style={[styles.label, danger && styles.danger]}>{label}</Text>
+      <Text style={styles.label}>{label}</Text>
       {value !== undefined && <Text style={styles.value}>{value}</Text>}
-      <Text style={styles.chevron}>›</Text>
+      <Image source={require('../../../assets/mypage/chevron.svg')} style={styles.chevron} />
     </Pressable>
   );
 }
@@ -28,24 +28,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: mypageLayout.rowHeight,
-    paddingHorizontal: spacing.screenPadding,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
   },
   label: {
-    ...typography.title,
+    ...mypageText.row,
     flex: 1,
     color: colors.textPrimary,
-  },
-  danger: {
-    color: colors.primaryDark,
   },
   value: {
     ...typography.body,
     color: colors.textMuted,
   },
   chevron: {
-    ...typography.title,
-    color: colors.textMuted,
+    width: mypageLayout.chevron,
+    height: mypageLayout.chevron,
   },
 });
