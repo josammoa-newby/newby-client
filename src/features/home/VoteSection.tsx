@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Poll, PollChoice } from '@/api/polls';
 import { Button } from '@/components';
-import { colors, fontFamily, opacity, radius, spacing, typography } from '@/theme';
-import { diaryColors } from '@/features/diary/constants';
+import { colors, fontFamily, radius, spacing, typography } from '@/theme';
+import { pollChoiceView, pollChoiceKeys, voteColors } from '@/features/vote/constants';
 import { homeColors, homeLayout } from './constants';
 import { formatVoteCount } from './format';
 
@@ -13,11 +13,15 @@ type Props = {
   loading: boolean;
   // 조회 실패 문구 (poll 이 없을 때만 의미가 있다)
   error: string | null;
-  // 투표 요청 중이면 선택지를 잠근다
-  voting: boolean;
-  onVote: (choice: PollChoice) => void;
+  // 홈에서는 투표하지 않는다 — 카드·블록을 누르면 /vote 로 이동
+  onPress: () => void;
   onRetry: () => void;
 };
+
+const BLOCK_IMAGE = {
+  a: require('../../../assets/home/vote-o.svg'),
+  b: require('../../../assets/home/vote-x.svg'),
+} as const;
 
 // Figma: 투표 아이콘 4:278 — 상자(20x20) 위에 -31.73° 기울어진 표시(24x24 에셋)가 겹침
 function VoteTitleIcon() {
@@ -31,18 +35,19 @@ function VoteTitleIcon() {
   );
 }
 
-// Figma: 오늘의 투표 4:276 (카드 스타일). 선택지·결과는 서버 응답(GET/PUT /api/polls/today)을 그대로 보여 준다.
-// 투표 전에는 결과 숫자·비율을 절대 보여 주지 않고, 투표 후에는 막대와 인원/퍼센트, 내 선택 강조를 보여 준다.
-export function VoteSection({ poll, loading, error, voting, onVote, onRetry }: Props) {
+// Figma: 오늘의 투표 4:276. 홈에서는 투표하지 않고 탭하면 /vote 로 이동한다.
+// 투표 전에는 인원·비율을 숨기고, 투표 후에는 내 선택 강조 + 서버 percent(그대로)를 블록에 보여 준다.
+export function VoteSection({ poll, loading, error, onPress, onRetry }: Props) {
   let body: React.ReactElement;
   if (!poll && loading) {
-    // 불러오는 동안의 간단한 스켈레톤
     body = (
       <View style={styles.card} accessibilityLabel="오늘의 투표를 불러오는 중">
         <View style={[styles.skeleton, styles.skeletonQuestion]} />
         <View style={[styles.skeleton, styles.skeletonCount]} />
-        <View style={[styles.skeleton, styles.skeletonOption]} />
-        <View style={[styles.skeleton, styles.skeletonOption]} />
+        <View style={styles.choices}>
+          <View style={[styles.skeleton, styles.skeletonOption, { width: homeLayout.voteChoiceWidth }]} />
+          <View style={[styles.skeleton, styles.skeletonOption, { width: homeLayout.voteChoiceWidth }]} />
+        </View>
       </View>
     );
   } else if (!poll) {
@@ -54,48 +59,40 @@ export function VoteSection({ poll, loading, error, voting, onVote, onRetry }: P
       </View>
     );
   } else {
-    const voted = poll.myChoice !== null && poll.results !== null;
+    const results = poll.myChoice !== null ? poll.results : null;
     body = (
-      <View style={styles.card}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
         <View style={styles.textBlock}>
           <Text style={styles.question}>{poll.question}</Text>
-          <Text style={styles.count}>{`${formatVoteCount(poll.totalVotes)}명이 투표했어요!`}</Text>
+          {results && (
+            <Text style={styles.count}>{`${formatVoteCount(poll.totalVotes)}명이 투표했어요!`}</Text>
+          )}
         </View>
-        <View style={styles.options}>
-          {poll.options.map((option) => {
-            const mine = poll.myChoice === option.key;
-            const result = poll.results?.[option.key];
+        <View style={styles.choices}>
+          {pollChoiceKeys.map((key: PollChoice) => {
+            const mine = poll.myChoice === key;
+            const isYes = key === 'a';
             return (
-              <Pressable
-                key={option.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: mine, disabled: voting }}
-                disabled={voting}
-                onPress={() => onVote(option.key)}
-                style={[styles.option, mine && styles.optionMine, voting && styles.optionBusy]}
+              <View
+                key={key}
+                accessibilityLabel={pollChoiceView[key].label}
+                style={[
+                  styles.choice,
+                  results && !mine && styles.choiceDim,
+                  mine && { borderColor: isYes ? voteColors.yesText : voteColors.noText },
+                ]}
               >
-                {voted && result && (
-                  // 막대 너비는 서버 percent 그대로
-                  <View
-                    style={[
-                      styles.bar,
-                      { width: `${result.percent}%` },
-                      mine ? styles.barMine : styles.barOther,
-                    ]}
-                  />
+                <Image source={BLOCK_IMAGE[key]} style={styles.choiceImage} />
+                {results && (
+                  <Text style={[styles.percent, { color: isYes ? voteColors.yesText : voteColors.noText }]}>
+                    {`${results[key].percent}%`}
+                  </Text>
                 )}
-                <Text numberOfLines={2} style={[styles.optionText, mine && styles.optionTextMine]}>
-                  {option.text}
-                </Text>
-                {voted && result && (
-                  <Text style={styles.optionResult}>{`${formatVoteCount(result.count)}명 · ${result.percent}%`}</Text>
-                )}
-              </Pressable>
+              </View>
             );
           })}
         </View>
-        {voted && <Text style={styles.hint}>다른 선택지를 누르면 바꿀 수 있어요</Text>}
-      </View>
+      </Pressable>
     );
   }
 
@@ -175,56 +172,33 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: homeColors.voteCount,
   },
-  options: {
-    gap: spacing.sm,
-  },
-  option: {
+  choices: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    justifyContent: 'center',
+    gap: homeLayout.voteChoiceGap,
+  },
+  choice: {
+    width: homeLayout.voteChoiceWidth,
+    height: homeLayout.voteChoiceHeight,
+    borderRadius: homeLayout.voteCardRadius,
     overflow: 'hidden',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.input,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  optionMine: {
-    borderColor: colors.primary,
+  choiceDim: {
+    opacity: 0.45,
   },
-  optionBusy: {
-    opacity: opacity.disabled,
+  choiceImage: {
+    ...StyleSheet.absoluteFill,
   },
-  // 결과 막대: 선택지 카드 뒤에 깔리는 채움
-  bar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    bottom: 0,
-  },
-  barMine: {
-    backgroundColor: diaryColors.chipBackground,
-  },
-  barOther: {
-    backgroundColor: colors.line,
-  },
-  optionText: {
+  percent: {
     ...typography.action,
-    flex: 1,
-    color: colors.textPrimary,
-  },
-  optionTextMine: {
-    color: colors.primaryDark,
-  },
-  optionResult: {
-    ...typography.label,
-    color: colors.textLabel,
-  },
-  hint: {
-    ...typography.caption,
-    color: colors.textMuted,
+    fontFamily: fontFamily.semiBold,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.md,
+    textAlign: 'center',
   },
   skeleton: {
     borderRadius: radius.chip,
@@ -239,7 +213,7 @@ const styles = StyleSheet.create({
     width: '40%',
   },
   skeletonOption: {
-    height: 52,
+    height: homeLayout.voteChoiceHeight,
   },
   errorCard: {
     alignItems: 'center',

@@ -110,8 +110,7 @@ export default function Home() {
           poll={poll.poll}
           loading={poll.loading}
           error={poll.error}
-          voting={poll.voting}
-          onVote={(choice) => void poll.vote(choice)}
+          onPress={() => router.push('/vote')}
           onRetry={() => void poll.retry()}
         />
         <PopularPostsSection posts={popular.items.slice(0, HOME_POPULAR_COUNT)} onPressPost={handlePressPost} />

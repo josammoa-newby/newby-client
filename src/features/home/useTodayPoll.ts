@@ -83,21 +83,23 @@ export function useTodayPoll({ showToast }: Options) {
   }, [load]);
 
   const vote = useCallback(
-    async (choice: PollChoice) => {
+    async (choice: PollChoice): Promise<boolean> => {
       // 요청 중이거나 이미 같은 선택이면 아무 요청도 보내지 않는다
-      if (voteLock.current || pollRef.current?.myChoice === choice) return;
+      if (voteLock.current || pollRef.current?.myChoice === choice) return false;
       voteLock.current = true;
       setVoting(true);
       try {
         const result = await voteToday(choice);
-        if (!mounted.current) return;
+        if (!mounted.current) return false;
         // 이후 도착하는 이전 조회 응답이 이 결과를 덮어쓰지 않게 한다
         seq.current += 1;
         setPoll(result);
         hasData.current = true;
         setError(null);
+        return true;
       } catch (e) {
         if (mounted.current) showToast(apiErrorMessage(e));
+        return false;
       } finally {
         voteLock.current = false;
         if (mounted.current) setVoting(false);
