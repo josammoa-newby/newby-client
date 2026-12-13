@@ -143,7 +143,8 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
     paddingHorizontal: spacing.screenPadding,
-    paddingBottom: spacing.xl,
+    // 아래 댓글 입력창이 마지막 댓글을 가리지 않게 입력창 높이 + 여유를 둔다
+    paddingBottom: communityLayout.inputHeight + spacing.xl,
   },
   category: {
     ...typography.label,

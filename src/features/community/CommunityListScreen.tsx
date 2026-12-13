@@ -70,7 +70,11 @@ export function CommunityListScreen() {
         ListHeaderComponent={<PopularTopics posts={popular.items.slice(0, POPULAR_TOPIC_COUNT)} onPress={openPost} />}
         ListEmptyComponent={empty}
         ListFooterComponent={footer ?? undefined}
-        contentContainerStyle={list.items.length === 0 ? styles.grow : styles.listBottom}
+        contentContainerStyle={
+          list.items.length === 0
+            ? styles.grow
+            : { paddingBottom: communityLayout.fabHeight + communityLayout.fabBottom * 2 + insets.bottom }
+        }
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.5}
         refreshControl={
@@ -124,9 +128,6 @@ const styles = StyleSheet.create({
   },
   grow: {
     flexGrow: 1,
-  },
-  listBottom: {
-    paddingBottom: communityLayout.fabHeight + communityLayout.fabBottom * 2,
   },
   empty: {
     flex: 1,
