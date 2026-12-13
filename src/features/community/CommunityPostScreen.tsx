@@ -1,18 +1,35 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components';
-import { colors, radius, size, spacing, typography } from '@/theme';
+import { colors, size, spacing, typography } from '@/theme';
 import { DiaryError, DiaryLoading } from '@/features/diary/DiaryStatus';
 import { Toast } from '@/features/diary/write/Toast';
 import { Avatar } from './Avatar';
+import { CommentInput } from './CommentInput';
 import { CommentItem } from './CommentItem';
-import { CATEGORY_LABELS, COMMUNITY_TEXT, communityLayout } from './constants';
+import { ConfirmDialog } from './ConfirmDialog';
+import { CATEGORY_LABELS, COMMUNITY_TEXT, WRITE_TEXT, communityLayout } from './constants';
+import { takeFlash } from './flash';
 import { LevelBadge } from './LevelBadge';
+import { PostMenuSheet } from './PostMenuSheet';
 import { ReactionChips } from './ReactionChips';
+import { ReactionPicker } from './ReactionPicker';
+import { useCommunityActions } from './useCommunityActions';
 import { useCommunityPostDetail } from './useCommunityPostDetail';
+import { useNicknameGate } from './useNicknameGate';
 import { useToast } from './useToast';
 import { formatRelativeTime } from './utils';
 
@@ -21,12 +38,40 @@ const close = () => {
   else router.replace('/community');
 };
 
-// Figma 커뮤니티_상세(41:2987). 읽기 전용: 반응·댓글 입력은 모양만 있고 누르면 "준비 중이에요"
+// Figma 커뮤니티_상세(41:2987). 반응·댓글·답글·도움돼요·채택·저장, 내 글 수정/삭제
 export function CommunityPostScreen({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   const d = useCommunityPostDetail(id);
   const toast = useToast();
-  const comingSoon = () => toast.show(COMMUNITY_TEXT.comingSoon);
+  const { ensureNickname, nicknameSheet } = useNicknameGate();
+  const a = useCommunityActions({
+    id,
+    post: d.post,
+    comments: d.comments,
+    setPost: d.setPost,
+    setComments: d.setComments,
+    reload: d.reload,
+    showToast: toast.show,
+    ensureNickname,
+  });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  // 글 수정·등록 후 돌아왔을 때 등 다른 화면이 남긴 안내를 한 번 보여 준다
+  useFocusEffect(
+    useCallback(() => {
+      const message = takeFlash();
+      if (message) toast.show(message);
+    }, [toast.show]),
+  );
+
+  const send = async () => {
+    const ok = await a.sendComment();
+    // 내 새 댓글이 보이도록 맨 아래로 내린다
+    if (ok) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+  };
 
   let body: React.ReactElement;
   if (d.loading && !d.post) {
@@ -62,14 +107,32 @@ export function CommunityPostScreen({ id }: { id: string }) {
       comments = (
         <View>
           {d.comments.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} postAuthorNickname={post.author.nickname} />
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              postAuthorNickname={post.author.nickname}
+              postIsMine={post.isMine}
+              onToggleHelpful={a.toggleHelpful}
+              onReply={(parent) => {
+                a.startReply(parent);
+                inputRef.current?.focus();
+              }}
+              onDelete={a.askDeleteComment}
+              onAccept={a.accept}
+              onUnaccept={a.unaccept}
+            />
           ))}
         </View>
       );
     }
 
     body = (
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.category}>{CATEGORY_LABELS[post.category] ?? ''}</Text>
         <Text style={styles.postTitle}>{post.title}</Text>
         <View style={styles.author}>
@@ -85,12 +148,31 @@ export function CommunityPostScreen({ id }: { id: string }) {
           </View>
         </View>
         <Text style={styles.postContent}>{post.content}</Text>
-        <ReactionChips reactions={post.reactions} onPressAdd={comingSoon} />
+        <ReactionChips reactions={post.reactions} onToggle={a.toggleReaction} onPressAdd={() => setPickerOpen(true)} />
         <View style={styles.divider} />
         <Text style={styles.commentsHeading}>{`댓글 ${post.commentCount}`}</Text>
         {comments}
       </ScrollView>
     );
+  }
+
+  const post = d.post;
+  const confirm = a.confirm;
+  let confirmProps: { title: string; message?: string; confirmLabel: string } | null = null;
+  if (confirm?.kind === 'deleteComment') {
+    confirmProps = {
+      title: WRITE_TEXT.deleteCommentTitle,
+      message: confirm.hasReplies ? WRITE_TEXT.deleteCommentWithReplies : undefined,
+      confirmLabel: WRITE_TEXT.delete,
+    };
+  } else if (confirm?.kind === 'deletePost') {
+    confirmProps = {
+      title: WRITE_TEXT.deletePostTitle,
+      message: WRITE_TEXT.deletePostMessage,
+      confirmLabel: WRITE_TEXT.delete,
+    };
+  } else if (confirm?.kind === 'replaceAccept') {
+    confirmProps = { title: WRITE_TEXT.replaceAcceptTitle, confirmLabel: WRITE_TEXT.replace };
   }
 
   return (
@@ -100,14 +182,69 @@ export function CommunityPostScreen({ id }: { id: string }) {
           <Image source={require('../../../assets/signup/back-arrow.svg')} style={styles.back} />
         </Pressable>
         <Text style={styles.title}>{COMMUNITY_TEXT.title}</Text>
-        <View style={styles.headerSide} />
+        <View style={styles.headerRight}>
+          {post && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={post.bookmarked ? '저장 취소' : '저장'}
+              hitSlop={8}
+              onPress={() => void a.toggleBookmark()}
+            >
+              <Image
+                source={
+                  post.bookmarked
+                    ? require('../../../assets/community/bookmark-filled.svg')
+                    : require('../../../assets/community/bookmark.svg')
+                }
+                style={styles.headerIcon}
+              />
+            </Pressable>
+          )}
+          {post?.isMine && (
+            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={8} onPress={() => setMenuOpen(true)}>
+              <Image source={require('../../../assets/community/more.svg')} style={styles.headerIcon} />
+            </Pressable>
+          )}
+        </View>
       </View>
-      <View style={styles.flex}>{body}</View>
-      {d.post && (
-        <Pressable accessibilityRole="button" onPress={comingSoon} style={styles.input}>
-          <Text style={styles.inputText}>{COMMUNITY_TEXT.commentPlaceholder}</Text>
-        </Pressable>
-      )}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.flex}>{body}</View>
+        {post && (
+          <CommentInput
+            inputRef={inputRef}
+            value={a.commentText}
+            onChange={a.setCommentText}
+            onSend={() => void send()}
+            sending={a.sending}
+            replyTo={a.replyTo}
+            onCancelReply={a.cancelReply}
+          />
+        )}
+      </KeyboardAvoidingView>
+
+      <ReactionPicker
+        visible={pickerOpen}
+        reactions={post?.reactions ?? []}
+        onSelect={a.toggleReaction}
+        onClose={() => setPickerOpen(false)}
+      />
+      <PostMenuSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onEdit={() => router.push({ pathname: '/community/write', params: { id } })}
+        onDelete={a.askDeletePost}
+      />
+      <ConfirmDialog
+        visible={confirmProps !== null}
+        title={confirmProps?.title ?? ''}
+        message={confirmProps?.message}
+        confirmLabel={confirmProps?.confirmLabel ?? ''}
+        busy={a.confirmBusy}
+        error={a.confirmError}
+        onCancel={a.cancelConfirm}
+        onConfirm={() => void a.runConfirm()}
+      />
+      {nicknameSheet}
       <Toast message={toast.message} />
     </View>
   );
@@ -131,8 +268,16 @@ const styles = StyleSheet.create({
     width: size.backArrowWidth,
     height: size.backArrowHeight,
   },
-  headerSide: {
-    width: size.backArrowWidth,
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.md,
+    minWidth: size.backArrowWidth,
+  },
+  headerIcon: {
+    width: communityLayout.headerIcon,
+    height: communityLayout.headerIcon,
   },
   title: {
     ...typography.header,
@@ -143,8 +288,7 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
     paddingHorizontal: spacing.screenPadding,
-    // 아래 댓글 입력창이 마지막 댓글을 가리지 않게 입력창 높이 + 여유를 둔다
-    paddingBottom: communityLayout.inputHeight + spacing.xl,
+    paddingBottom: spacing.xl,
   },
   category: {
     ...typography.label,
@@ -204,18 +348,5 @@ const styles = StyleSheet.create({
   message: {
     ...typography.body,
     color: colors.textMuted,
-  },
-  input: {
-    height: communityLayout.inputHeight,
-    justifyContent: 'center',
-    marginHorizontal: spacing.screenPadding,
-    marginVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.circle,
-    backgroundColor: colors.chatField,
-  },
-  inputText: {
-    ...typography.body,
-    color: colors.chatPlaceholder,
   },
 });

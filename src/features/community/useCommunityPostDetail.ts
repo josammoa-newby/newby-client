@@ -88,6 +88,8 @@ export function useCommunityPostDetail(id: string) {
   );
 
   const retry = useCallback(() => load(false), [load]);
+  // 쓰기 동작 후 글(댓글 수·채택)과 댓글을 조용히 다시 받는다
+  const reload = useCallback(() => load(true), [load]);
 
-  return { post, loading, error, notFound, comments, commentsError, retry };
+  return { post, setPost, loading, error, notFound, comments, setComments, commentsError, retry, reload };
 }

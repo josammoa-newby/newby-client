@@ -1,4 +1,4 @@
-import type { ReactionPreview } from './types';
+import type { CommunityComment, CommunityReaction, CommunityReply, ReactionPreview } from './types';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -46,4 +46,32 @@ export function mergeUnique<T extends { id: string }>(prev: T[], next: T[]): T[]
     merged.push(item);
   }
   return merged;
+}
+
+// 반응 토글의 낙관적 결과. 내가 눌렀으면 빼고(0이 되면 칩 제거), 아니면 더한다. 서버 응답이 오면 그 값으로 덮어쓴다
+export function toggleReactionLocal(reactions: CommunityReaction[], emoji: string): CommunityReaction[] {
+  const found = reactions.find((reaction) => reaction.emoji === emoji);
+  if (!found) return [...reactions, { emoji, count: 1, mine: true }];
+  if (found.mine) {
+    return reactions
+      .map((reaction) =>
+        reaction.emoji === emoji ? { ...reaction, count: reaction.count - 1, mine: false } : reaction,
+      )
+      .filter((reaction) => reaction.count > 0);
+  }
+  return reactions.map((reaction) =>
+    reaction.emoji === emoji ? { ...reaction, count: reaction.count + 1, mine: true } : reaction,
+  );
+}
+
+// 최상위 댓글과 답글 중 id 가 같은 것의 필드를 바꾼다
+export function patchComment(
+  comments: CommunityComment[],
+  id: string,
+  patch: Partial<CommunityReply>,
+): CommunityComment[] {
+  return comments.map((comment) => ({
+    ...(comment.id === id ? { ...comment, ...patch } : comment),
+    replies: comment.replies.map((reply) => (reply.id === id ? { ...reply, ...patch } : reply)),
+  }));
 }
