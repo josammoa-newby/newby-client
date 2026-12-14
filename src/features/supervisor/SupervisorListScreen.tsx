@@ -7,7 +7,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { ErrorView, LoadingView, Scaffold } from './Scaffold';
 import { useSupervisors } from './useSupervisors';
 
-const addSupervisor = () => router.push('/supervisor-setup');
+const addSupervisor = () => router.push('/supervisor-mode');
 
 function SupervisorRow({ item }: { item: SupervisorListItem }) {
   return (
