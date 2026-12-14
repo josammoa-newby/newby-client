@@ -16,7 +16,7 @@ export function likertIndexOf(value: unknown): number | null {
 export const supervisorColors = {
   progressFill: '#ffcc53', // 진행 바 채움 (theme.colors.primaryLight 와 같은 연한 노랑)
   duckBg: '#fdebc8', // 슬라이더 오리 아이콘 배경
-  resultBlob: '#fbf1e0', // 결과 화면 오리 뒤 베이지 얼룩
+  resultTint: '#fff0d6', // 결과 화면 코드 칩 배경 (얼룩 이미지와 같은 색)
 } as const;
 
 export const supervisorLayout = {
@@ -30,11 +30,32 @@ export const supervisorLayout = {
   optionCardHeight: 76,
 } as const;
 
+// 결과 화면 치수 (boss.png, 393 폭 기준 pt)
 export const resultLayout = {
-  blobSize: 220,
-  duckWidth: 118,
-  duckHeight: 197,
-  infoIcon: 14,
+  contentTop: 40,
+  captionGap: 12,
+  chipGap: 20,
+  chipPaddingX: 9,
+  chipHeight: 26,
+  duckGap: 49,
+  duckWidth: 135,
+  duckHeight: 227,
+  blobWidth: 233,
+  blobHeight: 171,
+  blobLeft: -44,
+  blobTop: 49,
+  cardGap: 54,
+  cardPaddingX: 18,
+  cardPaddingTop: 16,
+  cardPaddingBottom: 22,
+  cardTitleGap: 23,
+  bulletGap: 9,
+  bulletDot: 3,
+  bulletDotGap: 8,
+  bulletDotWidth: 12,
+  noticeGap: 19,
+  noticeIcon: 15,
+  noticeIconGap: 6,
 } as const;
 
 // 결과 화면 오리 (typeKey → 이미지). 4종 외 값이면 오리 영역을 숨긴다

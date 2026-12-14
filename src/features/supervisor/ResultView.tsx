@@ -33,24 +33,35 @@ export function ResultView({ supervisor, onDone }: Props) {
 
         {duck && (
           <View style={styles.duckArea}>
-            <View style={styles.blob} />
+            <Image
+              source={require('../../../assets/supervisor/result-blob.png')}
+              style={styles.blob}
+              contentFit="fill"
+            />
             <Image source={duck} style={styles.duck} contentFit="contain" />
           </View>
         )}
 
         {supervisor.traits.length > 0 && (
-          <View style={styles.card}>
+          <View style={[styles.card, !duck && styles.cardNoDuck]}>
             <Text style={styles.sectionLabel}>이런 성향이에요</Text>
-            {supervisor.traits.map((trait, index) => (
-              <Text key={index} style={styles.body}>{`• ${trait}`}</Text>
-            ))}
+            <View style={styles.bullets}>
+              {supervisor.traits.map((trait, index) => (
+                <View key={index} style={styles.bulletRow}>
+                  <View style={styles.dotBox}>
+                    <View style={styles.dot} />
+                  </View>
+                  <Text style={styles.body}>{trait}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         )}
 
         {needsCheck.length > 0 && (
           <View style={styles.notice}>
             <View style={styles.infoIcon}>
-              <Text style={styles.infoMark}>i</Text>
+              <Text style={styles.infoMark}>!</Text>
             </View>
             <Text style={styles.noticeText}>답변이 일관되지 않아 결과가 부정확할 수 있어요</Text>
           </View>
@@ -67,7 +78,7 @@ export function ResultView({ supervisor, onDone }: Props) {
 const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
-    gap: spacing.md,
+    paddingTop: resultLayout.contentTop,
     paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.xl,
   },
@@ -76,32 +87,35 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   typeName: {
-    ...typography.stepTitle,
-    color: colors.primary,
+    ...typography.aiHeadline,
+    fontSize: 28,
+    lineHeight: 38,
+    marginTop: resultLayout.captionGap,
+    color: colors.primaryDark,
   },
   code: {
-    paddingHorizontal: spacing.answerInset,
-    paddingVertical: spacing.badgePaddingY,
-    borderRadius: radius.circle,
-    backgroundColor: colors.surfaceSelected,
+    justifyContent: 'center',
+    height: resultLayout.chipHeight,
+    marginTop: resultLayout.chipGap,
+    paddingHorizontal: resultLayout.chipPaddingX,
+    borderRadius: radius.button,
+    backgroundColor: supervisorColors.resultTint,
   },
   codeText: {
     ...typography.action,
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   duckArea: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    height: resultLayout.blobSize,
-    marginVertical: spacing.lg,
+    width: resultLayout.duckWidth,
+    height: resultLayout.duckHeight,
+    marginTop: resultLayout.duckGap,
   },
   blob: {
     position: 'absolute',
-    width: resultLayout.blobSize,
-    height: resultLayout.blobSize,
-    borderRadius: radius.circle,
-    backgroundColor: supervisorColors.resultBlob,
+    left: resultLayout.blobLeft,
+    top: resultLayout.blobTop,
+    width: resultLayout.blobWidth,
+    height: resultLayout.blobHeight,
   },
   duck: {
     width: resultLayout.duckWidth,
@@ -109,37 +123,66 @@ const styles = StyleSheet.create({
   },
   card: {
     alignSelf: 'stretch',
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.card,
+    marginTop: resultLayout.cardGap,
+    paddingHorizontal: resultLayout.cardPaddingX,
+    paddingTop: resultLayout.cardPaddingTop,
+    paddingBottom: resultLayout.cardPaddingBottom,
+    borderRadius: radius.aiCard,
     backgroundColor: colors.surface,
   },
+  cardNoDuck: {
+    marginTop: resultLayout.chipGap,
+  },
   sectionLabel: {
-    ...typography.sectionLabel,
+    ...typography.action,
+    lineHeight: 20,
     color: colors.textPrimary,
   },
-  body: {
-    ...typography.answerBody,
-    color: colors.textBody,
+  bullets: {
+    gap: resultLayout.bulletGap,
+    marginTop: resultLayout.cardTitleGap,
   },
-  notice: {
+  bulletRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+  },
+  dotBox: {
+    width: resultLayout.bulletDotWidth,
+    marginRight: resultLayout.bulletDotGap,
+    alignItems: 'center',
+  },
+  dot: {
+    width: resultLayout.bulletDot,
+    height: resultLayout.bulletDot,
+    borderRadius: radius.circle,
+    backgroundColor: colors.textLabel,
+  },
+  body: {
+    ...typography.checkLabel,
+    lineHeight: 20,
+    flexShrink: 1,
+    color: colors.textLabel,
+  },
+  notice: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: resultLayout.noticeGap,
   },
   infoIcon: {
-    width: resultLayout.infoIcon,
-    height: resultLayout.infoIcon,
+    width: resultLayout.noticeIcon,
+    height: resultLayout.noticeIcon,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: resultLayout.noticeIconGap,
     borderRadius: radius.circle,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.textMuted,
   },
   infoMark: {
     ...typography.stepNumber,
     fontSize: 9,
-    lineHeight: 12,
+    lineHeight: 11,
     color: colors.textMuted,
   },
   noticeText: {
