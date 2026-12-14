@@ -39,7 +39,7 @@ export function MypageScreen() {
       >
         <View style={styles.card}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/mypage/detail')} style={styles.profile}>
-            <ProfileAvatar size={mypageLayout.avatar} />
+            <ProfileAvatar size={mypageLayout.avatar} avatar={profile.avatar} />
             <Text numberOfLines={1} style={styles.name}>{`${name}님`}</Text>
             <LevelTag level={overview.level} />
             <View style={styles.spacer} />

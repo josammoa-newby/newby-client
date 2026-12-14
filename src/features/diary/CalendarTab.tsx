@@ -6,11 +6,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { apiErrorMessage } from '@/api';
 import { ApiError } from '@/api/errors';
 import { colors, radius, spacing } from '@/theme';
+import { DuckAvatar, hasCustomAvatar, type AvatarCrop } from '@/features/customize/DuckAvatar';
 import { CalendarGrid } from './CalendarGrid';
 import { diaryColors, diaryLayout, diaryText } from './constants';
 import { DiaryError, DiaryLoading } from './DiaryStatus';
 import { useDiaryCalendar } from './useDiaryCalendar';
 import { formatMonthTitle, formatRecordMessage } from './utils';
+
+// 기본 배너 이미지(여백이 큰 1254 정사각)의 오리 크기·자리에 맞춘 값: 오리 키 약 107pt, 박스 가운데 아래쪽
+const BANNER_CROP: AvatarCrop = { zoom: 0.65, focusX: 0.5, focusY: 0.485, anchorX: 0.5, anchorY: 0.533 };
 
 // Figma: 일기 > 캘린더 (7:418)
 export function CalendarTab() {
@@ -30,11 +34,20 @@ export function CalendarTab() {
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.banner}>
-          <Image
-            source={require('../../../assets/diary/banner-mascot-calendar.png')}
-            style={styles.bannerMascot}
-            contentFit="cover"
-          />
+          {hasCustomAvatar(data.user.avatar) ? (
+            <DuckAvatar
+              avatar={data.user.avatar}
+              size={diaryLayout.calendarMascot}
+              crop={BANNER_CROP}
+              style={styles.bannerMascot}
+            />
+          ) : (
+            <Image
+              source={require('../../../assets/diary/banner-mascot-calendar.png')}
+              style={styles.bannerMascot}
+              contentFit="cover"
+            />
+          )}
           <View style={styles.bannerText}>
             <Text style={styles.bannerName}>{`${data.user.nickname}님`}</Text>
             <Text style={styles.bannerMessage}>{formatRecordMessage(data.recordCount)}</Text>

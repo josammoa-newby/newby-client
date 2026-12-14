@@ -28,7 +28,7 @@ export function toEntries(days: DiaryCalendarDay[]): DiaryEntry[] {
 }
 
 export function toDiaryCalendar(input: {
-  profile: Pick<MyProfile, 'id' | 'name'>;
+  profile: Pick<MyProfile, 'id' | 'name' | 'avatar'>;
   days: DiaryCalendarDay[];
   year: number;
   month: number;
@@ -37,7 +37,7 @@ export function toDiaryCalendar(input: {
   const entries = toEntries(input.days);
   return {
     // 서버 프로필에는 별도 닉네임이 없어 이름(name)을 쓴다.
-    user: { id: input.profile.id, nickname: input.profile.name },
+    user: { id: input.profile.id, nickname: input.profile.name, avatar: input.profile.avatar ?? null },
     year: input.year,
     month: input.month,
     today: input.today,

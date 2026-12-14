@@ -109,7 +109,7 @@ export function ProfileEditScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.avatar}>
-            <ProfileAvatar size={mypageLayout.avatarLarge} />
+            <ProfileAvatar size={mypageLayout.avatarLarge} avatar={profile.avatar} />
           </View>
           <View style={styles.section}>
             <Text style={styles.label}>{MYPAGE_TEXT.nickname}</Text>

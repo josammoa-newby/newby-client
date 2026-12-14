@@ -68,7 +68,7 @@ export function ProfileDetailScreen() {
         refreshControl={<RefreshControl refreshing={d.refreshing} onRefresh={() => void d.refresh()} tintColor={colors.primary} />}
       >
         <View style={[styles.card, styles.profile]}>
-          <ProfileAvatar size={mypageLayout.avatarLarge} />
+          <ProfileAvatar size={mypageLayout.avatarLarge} avatar={profile.avatar} />
           <Text style={styles.name}>{displayName(profile)}</Text>
           <Text style={[styles.status, !profile.statusMessage && styles.statusEmpty]}>
             {profile.statusMessage || MYPAGE_TEXT.statusPlaceholder}

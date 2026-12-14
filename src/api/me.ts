@@ -9,6 +9,8 @@ export type MyProfile = {
   nickname: string | null;
   // 프로필에 보이는 한 줄 소개. 없으면 null
   statusMessage: string | null;
+  // 꾸미기에서 고른 오리 "표정-부리-악세서리" 위치 번호(예: "0-0-3"). 아직 안 골랐으면 null
+  avatar: string | null;
   email: string;
   job: string | null;
   workStyle: string | null;
@@ -32,6 +34,7 @@ export type UpdateMyProfileInput = {
   nickname?: string | null;
   statusMessage?: string | null;
   job?: string | null;
+  avatar?: string;
 };
 
 export type UpdatedProfile = {
@@ -40,6 +43,7 @@ export type UpdatedProfile = {
   name: string;
   nickname: string | null;
   statusMessage: string | null;
+  avatar?: string | null;
 };
 
 export function updateMyProfile(input: UpdateMyProfileInput): Promise<UpdatedProfile> {

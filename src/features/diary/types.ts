@@ -13,7 +13,7 @@ export type DiaryEntry = {
 };
 
 export type DiaryCalendarResponse = {
-  user: { id: string; nickname: string };
+  user: { id: string; nickname: string; avatar: string | null };
   year: number;
   month: number; // 1~12
   today: string; // 서버 기준 오늘 'YYYY-MM-DD'
