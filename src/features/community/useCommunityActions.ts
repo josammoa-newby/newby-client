@@ -21,6 +21,7 @@ import { patchComment, toggleReactionLocal } from './utils';
 type Confirm =
   | { kind: 'deleteComment'; commentId: string; hasReplies: boolean }
   | { kind: 'deletePost' }
+  | { kind: 'replaceAccept'; commentId: string }
   | { kind: 'accept'; commentId: string; nickname: string }
   | null;
 
@@ -51,6 +52,7 @@ export function useCommunityActions({ id, post, comments, setPost, setComments, 
   const sendBusy = useRef(false);
   const reactionBusy = useRef(false);
   const bookmarkBusy = useRef(false);
+  const acceptBusy = useRef(false);
   const confirmLock = useRef(false);
   const helpfulBusy = useRef(new Set<string>());
 
@@ -155,17 +157,36 @@ export function useCommunityActions({ id, post, comments, setPost, setComments, 
     [id, reload, showToast],
   );
 
-  // 채택은 한 번뿐이다(변경 불가). 이미 채택된 글에서는 UI 에서 버튼이 숨겨지지만 여기서도 막는다.
-  // 첫 채택은 확인 다이얼로그("예")를 거쳐야 API 를 호출한다.
   const accept = useCallback(
-    (commentId: string) => {
-      if (!post || post.acceptedCommentId) return;
+    async (commentId: string) => {
+      if (!post || acceptBusy.current) return;
+      // 이미 다른 채택이 있으면 바꿀지 먼저 묻는다
+      if (post.acceptedCommentId && post.acceptedCommentId !== commentId) {
+        setConfirmError(null);
+        setConfirm({ kind: 'replaceAccept', commentId });
+        return;
+      }
+      // 첫 채택은 확인 다이얼로그("예")를 거쳐야 API 를 호출한다
       const target = comments?.find((c) => c.id === commentId);
       setConfirmError(null);
       setConfirm({ kind: 'accept', commentId, nickname: target?.author.nickname ?? '' });
     },
     [post, comments],
   );
+
+  const unaccept = useCallback(async () => {
+    if (acceptBusy.current) return;
+    acceptBusy.current = true;
+    try {
+      await clearCommunityAccept(id);
+      await reload();
+      showToast(WRITE_TEXT.unaccepted);
+    } catch (e) {
+      showToast(communityErrorMessage(e));
+    } finally {
+      acceptBusy.current = false;
+    }
+  }, [id, reload, showToast]);
 
   const askDeleteComment = useCallback((comment: CommunityComment | CommunityReply) => {
     const hasReplies = 'replies' in comment && comment.replies.length > 0;
@@ -238,6 +259,7 @@ export function useCommunityActions({ id, post, comments, setPost, setComments, 
     toggleBookmark,
     toggleHelpful,
     accept,
+    unaccept,
     askDeleteComment,
     askDeletePost,
     confirm,

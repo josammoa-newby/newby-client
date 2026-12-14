@@ -14,6 +14,7 @@ type Handlers = {
   onReply: (parent: CommunityComment) => void;
   onDelete: (comment: CommunityComment | CommunityReply) => void;
   onAccept: (commentId: string) => void;
+  onUnaccept: () => void;
 };
 
 type BodyProps = Handlers & {
@@ -23,8 +24,6 @@ type BodyProps = Handlers & {
   // 최상위 댓글에만 채택 버튼을 보여 준다
   top?: CommunityComment;
   postIsMine: boolean;
-  // 이미 채택된 답변이 있는 글. 채택은 한 번뿐이라(변경 불가) 이때는 채택 버튼을 모두 숨긴다
-  postHasAccepted: boolean;
   reply?: boolean;
 };
 
@@ -46,9 +45,10 @@ function Action({
   );
 }
 
-function CommentBody({ comment, parent, top, postIsMine, postHasAccepted, reply = false, ...handlers }: BodyProps) {
-  // 글쓴이가 남이 쓴 최상위 댓글을 채택할 수 있다. 채택 후에는 해제·교체할 수 없다
-  const canAccept = postIsMine && top && !comment.isMine && !postHasAccepted;
+function CommentBody({ comment, parent, top, postIsMine, reply = false, ...handlers }: BodyProps) {
+  // 글쓴이가 남이 쓴 최상위 댓글을 채택/해제할 수 있다
+  const canAccept = postIsMine && top && !comment.isMine && !top.isAccepted;
+  const canUnaccept = postIsMine && top && top.isAccepted;
   return (
     <View style={[styles.row, reply && styles.reply]}>
       <Avatar nickname={comment.author.nickname} small />
@@ -70,6 +70,7 @@ function CommentBody({ comment, parent, top, postIsMine, postHasAccepted, reply 
           />
           <Action label={WRITE_TEXT.reply} onPress={() => handlers.onReply(parent)} />
           {canAccept && <Action label={WRITE_TEXT.accept} active onPress={() => handlers.onAccept(comment.id)} />}
+          {canUnaccept && <Action label={WRITE_TEXT.unaccept} onPress={handlers.onUnaccept} />}
           {comment.isMine && <Action label={WRITE_TEXT.delete} onPress={() => handlers.onDelete(comment)} />}
         </View>
       </View>
@@ -82,7 +83,6 @@ type Props = Handlers & {
   // 채택 라벨에 쓰는 글쓴이 닉네임
   postAuthorNickname: string;
   postIsMine: boolean;
-  postHasAccepted: boolean;
 };
 
 // 작은 체크 표시 (이미지 에셋이 없어 View 로 그림). 겹친 두 개의 체크가 채택 라벨 앞에 붙는다
@@ -92,13 +92,13 @@ function CheckMark({ offset = 0 }: { offset?: number }) {
 
 // 최상위 댓글 + 들여쓴 답글. 채택된 댓글은 위에 "{글쓴이}님이 채택한 답변" 라벨(체크 아이콘 칩)을 두고,
 // 본문과 답글을 주황 테두리 카드로 감싼다. (답글은 이미지에 없어 기존처럼 같은 항목 안에 둔다)
-export function CommentItem({ comment, postAuthorNickname, postIsMine, postHasAccepted, ...handlers }: Props) {
+export function CommentItem({ comment, postAuthorNickname, postIsMine, ...handlers }: Props) {
   const content = (
     <>
-      <CommentBody comment={comment} parent={comment} top={comment} postIsMine={postIsMine} postHasAccepted={postHasAccepted} {...handlers} />
+      <CommentBody comment={comment} parent={comment} top={comment} postIsMine={postIsMine} {...handlers} />
       {comment.replyCount > 0 && <Text style={styles.replyCount}>{`${WRITE_TEXT.replyCount} ${comment.replyCount}`}</Text>}
       {comment.replies.map((reply) => (
-        <CommentBody key={reply.id} comment={reply} parent={comment} postIsMine={postIsMine} postHasAccepted={postHasAccepted} reply {...handlers} />
+        <CommentBody key={reply.id} comment={reply} parent={comment} postIsMine={postIsMine} reply {...handlers} />
       ))}
     </>
   );
