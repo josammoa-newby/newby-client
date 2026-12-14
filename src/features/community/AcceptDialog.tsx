@@ -16,7 +16,7 @@ type Props = {
 
 // 화면 전용 값 (theme 에 같은 값이 없음)
 const DIM = 'rgba(23, 23, 28, 0.5)';
-const ICON_SIZE = 64;
+const ICON_SIZE = 72;
 
 // Figma: 답변 채택 확인 다이얼로그. 딤/X/"아니오"는 닫기만 하고, "예"만 채택을 진행한다.
 export function AcceptDialog({ visible, nickname, busy = false, onCancel, onConfirm }: Props) {
@@ -35,10 +35,7 @@ export function AcceptDialog({ visible, nickname, busy = false, onCancel, onConf
           >
             <Image source={require('../../../assets/mypage/close.svg')} style={styles.closeIcon} />
           </Pressable>
-          {/* 주황 체크 원형 아이콘: 이미지 에셋이 없어 View 로 그린 임시 대체 */}
-          <View style={styles.icon}>
-            <View style={styles.check} />
-          </View>
+          <Image source={require('../../../assets/community/accept-check.png')} contentFit="contain" style={styles.icon} />
           <Text style={styles.title}>{`${nickname}님의 답변을\n채택하시겠습니까?`}</Text>
           <Text style={styles.body}>
             {'채택한 답변은 질문의 대표 답변으로 등록되며,\n채택 후에는 변경할 수 없어요.'}
@@ -87,23 +84,10 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
   },
+  // 반짝임이 잘리지 않도록 에셋 전체(84x84 투명 PNG)를 이미지 기준 크기로 줄여 그린다
   icon: {
     width: ICON_SIZE,
     height: ICON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.circle,
-    backgroundColor: colors.primary,
-  },
-  // 흰 체크 표시 (오른쪽·아래 테두리를 회전)
-  check: {
-    width: 16,
-    height: 28,
-    marginTop: -4,
-    borderRightWidth: 5,
-    borderBottomWidth: 5,
-    borderColor: colors.white,
-    transform: [{ rotate: '45deg' }],
   },
   title: {
     ...typography.question,
