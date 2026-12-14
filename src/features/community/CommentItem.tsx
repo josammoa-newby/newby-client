@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, fontFamily, radius, spacing, typography } from '@/theme';
 import { Avatar } from './Avatar';
 import { COMMUNITY_TEXT, WRITE_TEXT, communityLayout } from './constants';
 import { LevelBadge } from './LevelBadge';
 import type { CommunityComment, CommunityReply } from './types';
 import { formatRelativeTime } from './utils';
+
+const CHECK_BOX = 12;
 
 type Handlers = {
   onToggleHelpful: (comment: CommunityReply) => void;
@@ -83,20 +85,36 @@ type Props = Handlers & {
   postIsMine: boolean;
 };
 
-// 최상위 댓글 + 들여쓴 답글. 채택된 댓글에는 위에 "{글쓴이}님이 채택한 답변" 라벨
+// 작은 체크 표시 (이미지 에셋이 없어 View 로 그림). 겹친 두 개의 체크가 채택 라벨 앞에 붙는다
+function CheckMark({ offset = 0 }: { offset?: number }) {
+  return <View style={[styles.check, { left: offset }]} />;
+}
+
+// 최상위 댓글 + 들여쓴 답글. 채택된 댓글은 위에 "{글쓴이}님이 채택한 답변" 라벨(체크 아이콘 칩)을 두고,
+// 본문과 답글을 주황 테두리 카드로 감싼다. (답글은 이미지에 없어 기존처럼 같은 항목 안에 둔다)
 export function CommentItem({ comment, postAuthorNickname, postIsMine, ...handlers }: Props) {
-  return (
-    <View style={styles.item}>
-      {comment.isAccepted && (
-        <View style={styles.acceptedLabel}>
-          <Text style={styles.acceptedText}>{`${postAuthorNickname}님이 채택한 답변`}</Text>
-        </View>
-      )}
+  const content = (
+    <>
       <CommentBody comment={comment} parent={comment} top={comment} postIsMine={postIsMine} {...handlers} />
       {comment.replyCount > 0 && <Text style={styles.replyCount}>{`${WRITE_TEXT.replyCount} ${comment.replyCount}`}</Text>}
       {comment.replies.map((reply) => (
         <CommentBody key={reply.id} comment={reply} parent={comment} postIsMine={postIsMine} reply {...handlers} />
       ))}
+    </>
+  );
+
+  if (!comment.isAccepted) return <View style={styles.item}>{content}</View>;
+
+  return (
+    <View style={styles.acceptedItem}>
+      <View style={styles.acceptedLabel}>
+        <View style={styles.checkIcon}>
+          <CheckMark />
+          <CheckMark offset={4} />
+        </View>
+        <Text style={styles.acceptedText}>{`${postAuthorNickname}님이 채택한 답변`}</Text>
+      </View>
+      <View style={styles.acceptedCard}>{content}</View>
     </View>
   );
 }
@@ -108,8 +126,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
+  acceptedItem: {
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
   acceptedLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
+    gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.badgePaddingY,
     borderRadius: spacing.sm,
@@ -117,7 +142,30 @@ const styles = StyleSheet.create({
   },
   acceptedText: {
     ...typography.label,
+    fontFamily: fontFamily.semiBold,
     color: colors.primaryDark,
+  },
+  acceptedCard: {
+    gap: spacing.md,
+    padding: spacing.cardPaddingY,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  checkIcon: {
+    width: CHECK_BOX + 4,
+    height: CHECK_BOX,
+  },
+  // 체크 한 개: 왼쪽·아래 테두리를 회전
+  check: {
+    position: 'absolute',
+    top: 1,
+    width: CHECK_BOX * 0.55,
+    height: CHECK_BOX * 0.9,
+    borderRightWidth: 1.5,
+    borderBottomWidth: 1.5,
+    borderColor: colors.primaryDark,
+    transform: [{ rotate: '45deg' }, { translateX: 2 }, { translateY: -2 }],
   },
   row: {
     flexDirection: 'row',
