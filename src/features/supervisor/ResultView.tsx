@@ -17,9 +17,11 @@ const isDuckKey = (key: string | null): key is keyof typeof RESULT_DUCKS =>
 // 등록 결과: 유형 이름, 코드, 오리, 성향(traits). 서버가 준 값을 그대로 보여준다
 export function ResultView({ supervisor, onDone }: Props) {
   // 코드 4축(D/I, C/A, R/P, T/W)만 남긴다. 비어 있으면 안내를 숨긴다
-  const needsCheck = supervisor.needsCheck.filter((axis) =>
+  const needsCheck = (supervisor.needsCheck ?? []).filter((axis) =>
     (CODE_AXES as readonly string[]).includes(axis),
   );
+  // 응답에서 빠졌을 때를 대비해 traits 도 빈 배열로 본다
+  const traits = supervisor.traits ?? [];
   const duck = isDuckKey(supervisor.typeKey) ? RESULT_DUCKS[supervisor.typeKey] : null;
 
   return (
@@ -42,11 +44,11 @@ export function ResultView({ supervisor, onDone }: Props) {
           </View>
         )}
 
-        {supervisor.traits.length > 0 && (
+        {traits.length > 0 && (
           <View style={[styles.card, !duck && styles.cardNoDuck]}>
             <Text style={styles.sectionLabel}>이런 성향이에요</Text>
             <View style={styles.bullets}>
-              {supervisor.traits.map((trait, index) => (
+              {traits.map((trait, index) => (
                 <View key={index} style={styles.bulletRow}>
                   <View style={styles.dotBox}>
                     <View style={styles.dot} />
