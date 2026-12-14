@@ -1,12 +1,30 @@
-// 상사 설정 화면은 Figma 디자인이 없는 임시 UI. 서버 규칙(docs/api.md)을 따른다.
+// 상사 설정 화면. 프로필·문항 화면은 Figma 를 따르고, 등록 방식 선택·결과 화면은 디자인이 없는 임시 UI.
+// 길이 제한은 서버 규칙(docs/api.md)을 따른다.
 export const NICKNAME_MAX_LENGTH = 20;
 export const POSITION_MAX_LENGTH = 50;
 
-export const LIKERT_VALUES = [1, 2, 3, 4, 5] as const;
-export const LIKERT_MIN_LABEL = '전혀 아니다';
-export const LIKERT_MAX_LABEL = '매우 그렇다';
+// 4점 슬라이더 ↔ 서버 값. 서버는 리커트를 1~5 정수로 받으므로 중립(3)을 뺀 {1, 2, 4, 5} 로 매핑한다.
+// UI 인덱스 0~3 → 서버 값. 서버에 이미 3이 저장돼 있어도 UI 에서는 "선택 없음"으로 본다.
+export const LIKERT_SERVER_VALUES = [1, 2, 4, 5] as const;
+export const LIKERT_LABELS = ['전혀\n아니다', '아니다', '그렇다', '매우\n그렇다'] as const;
+
+export function likertIndexOf(value: unknown): number | null {
+  const index = LIKERT_SERVER_VALUES.findIndex((v) => v === value);
+  return index === -1 ? null : index;
+}
+
+export const supervisorColors = {
+  progressFill: '#ffcc53', // 진행 바 채움 (theme.colors.primaryLight 와 같은 연한 노랑)
+  duckBg: '#fdebc8', // 슬라이더 오리 아이콘 배경
+} as const;
 
 export const supervisorLayout = {
-  likertButton: 52,
   sectionGap: 20,
+  progressHeight: 7,
+  sliderDot: 26,
+  sliderLine: 3,
+  sliderRowHeight: 56,
+  duckSize: 48,
+  duckRadius: 14,
+  optionCardHeight: 76,
 } as const;

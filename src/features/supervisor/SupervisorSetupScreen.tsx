@@ -2,18 +2,21 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, TextField } from '@/components';
-import { colors, opacity, radius, size, spacing, typography } from '@/theme';
+import { colors, opacity, radius, spacing, typography } from '@/theme';
 import type { PersonaMode } from '@/api';
-import { NICKNAME_MAX_LENGTH, POSITION_MAX_LENGTH } from './constants';
+import {
+  NICKNAME_MAX_LENGTH,
+  POSITION_MAX_LENGTH,
+  supervisorColors,
+  supervisorLayout,
+} from './constants';
 import { QuestionStep } from './QuestionStep';
 import { ResultView } from './ResultView';
 import { ErrorView, LoadingView, Scaffold } from './Scaffold';
 import { useSupervisorSetup } from './useSupervisorSetup';
 
-const goToList = () => {
-  if (router.canGoBack()) router.back();
-  else router.replace('/supervisors');
-};
+// 선택 화면 → 등록 → 완료 순으로 쌓여 있으므로 back 이 아니라 목록까지 한 번에 돌아간다
+const goToList = () => router.dismissTo('/supervisors');
 
 // 상사 등록 플로우 (임시 UI). 상태·검증은 useSupervisorSetup 이 맡고 이 파일은 그리기만 한다
 export function SupervisorSetupScreen({ mode }: { mode: PersonaMode }) {
@@ -48,10 +51,10 @@ export function SupervisorSetupScreen({ mode }: { mode: PersonaMode }) {
     <Scaffold title="상사 등록">
       {inQuestions && (
         <View style={styles.progress}>
-          <Text style={styles.progressText}>{`${s.progress}/${s.total}`}</Text>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${(s.progress / s.total) * 100}%` }]} />
           </View>
+          <Text style={styles.progressText}>{`${s.progress}/${s.total}`}</Text>
         </View>
       )}
 
@@ -106,7 +109,7 @@ export function SupervisorSetupScreen({ mode }: { mode: PersonaMode }) {
           title={s.submitError && s.isLast ? '다시 시도' : nextTitle}
           loading={s.submitting}
           onPress={s.canNext ? s.next : undefined}
-          style={[styles.next, !s.canNext && styles.disabled]}
+          style={[inQuestions ? styles.next : styles.nextFull, !s.canNext && styles.disabled]}
         />
       </View>
     </Scaffold>
@@ -124,7 +127,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   track: {
-    height: size.progressTrack,
+    height: supervisorLayout.progressHeight,
     borderRadius: radius.circle,
     backgroundColor: colors.line,
     overflow: 'hidden',
@@ -132,7 +135,7 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: radius.circle,
-    backgroundColor: colors.primary,
+    backgroundColor: supervisorColors.progressFill,
   },
   content: {
     gap: spacing.xl,
@@ -155,19 +158,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.lg,
   },
+  // 이전(회색 채움) : 다음(주황 채움) = 1 : 1.2, 같은 높이
   prev: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.buttonPaddingY,
     borderRadius: radius.button,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.line,
   },
   prevText: {
     ...typography.button,
-    color: colors.textLabel,
+    color: colors.textPrimary,
   },
   next: {
+    flex: 1.2,
+  },
+  nextFull: {
     flex: 1,
   },
   disabled: {

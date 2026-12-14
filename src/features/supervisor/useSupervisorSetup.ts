@@ -7,19 +7,19 @@ import {
   isSituationQuestion,
 } from '@/api';
 import type { PersonaAnswer, PersonaMode, PersonaQuestion, Supervisor } from '@/api';
-import { LIKERT_VALUES, NICKNAME_MAX_LENGTH, POSITION_MAX_LENGTH } from './constants';
+import { likertIndexOf, NICKNAME_MAX_LENGTH, POSITION_MAX_LENGTH } from './constants';
 
 export type SetupStage = 'loading' | 'loadError' | 'profile' | 'question' | 'result';
 
 type Options = { mode: PersonaMode };
 
-// 문항 하나의 답이 서버 규칙에 맞는지 (리커트 1~5 정수 / 상황형 보기 key)
+// 문항 하나의 답이 유효한지. 리커트는 슬라이더가 만드는 1·2·4·5 만 인정(중립 3은 선택 없음), 상황형은 보기 key
 export function isValidAnswer(question: PersonaQuestion, value: PersonaAnswer | undefined): boolean {
   if (value === undefined) return false;
   if (isSituationQuestion(question)) {
     return typeof value === 'string' && question.options.some((option) => option.key === value);
   }
-  return typeof value === 'number' && (LIKERT_VALUES as readonly number[]).includes(value);
+  return likertIndexOf(value) !== null;
 }
 
 // 상사 등록 플로우의 상태와 로직. 화면(UI)을 전혀 모르므로 화면을 통째로 바꿔도 이 훅은 그대로 쓴다.
