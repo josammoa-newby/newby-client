@@ -40,7 +40,9 @@ export function AcceptDialog({ visible, nickname, busy = false, onCancel, onConf
             <View style={styles.check} />
           </View>
           <Text style={styles.title}>{`${nickname}님의 답변을\n채택하시겠습니까?`}</Text>
-          <Text style={styles.body}>채택한 답변은 질문의 대표 답변으로 등록돼요.</Text>
+          <Text style={styles.body}>
+            {'채택한 답변은 질문의 대표 답변으로 등록되며,\n채택 후에는 변경할 수 없어요.'}
+          </Text>
           <View style={styles.buttons}>
             <Pressable
               accessibilityRole="button"
@@ -63,16 +65,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.screenPadding,
+    paddingHorizontal: spacing.xl + spacing.sm, // 이미지 기준 좌우 여백 32
     backgroundColor: DIM,
   },
   dialog: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg + 2,
+    paddingTop: spacing.xl + spacing.sm,
+    paddingBottom: spacing.lg + 2,
     borderRadius: radius.aiCard,
     backgroundColor: colors.white,
   },
@@ -104,28 +106,32 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   title: {
-    ...typography.completeBody,
+    ...typography.question,
     fontFamily: fontFamily.bold,
+    lineHeight: 30,
+    marginTop: spacing.sm,
     textAlign: 'center',
     color: colors.textPrimary,
   },
   body: {
     ...typography.label,
+    fontSize: 13,
+    lineHeight: 22,
     textAlign: 'center',
     color: colors.textMuted,
   },
   buttons: {
     flexDirection: 'row',
     alignSelf: 'stretch',
-    gap: spacing.md,
-    marginTop: spacing.sm,
+    gap: 4, // 이미지 기준 두 버튼 사이 4
+    marginTop: spacing.md,
   },
   no: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.buttonPaddingY,
-    borderRadius: radius.button,
+    borderRadius: radius.input,
     backgroundColor: colors.surfaceSelected,
   },
   noText: {
@@ -134,6 +140,7 @@ const styles = StyleSheet.create({
   },
   yes: {
     flex: 1,
+    borderRadius: radius.input, // "아니오" 와 같은 반지름
   },
   disabled: {
     opacity: opacity.disabled,
