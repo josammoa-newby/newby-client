@@ -108,3 +108,9 @@ export function getSupervisor(id: string): Promise<Supervisor> {
 export function updateSupervisor(id: string, patch: UpdateSupervisorInput): Promise<Supervisor> {
   return request<Supervisor>(supervisorPath(id), { method: 'PATCH', body: patch, auth: true });
 }
+
+// 내 상사 삭제. 기본 상사를 지우면 서버가 남은 상사 중 가장 최근 것을 기본으로 올린다.
+// 이미 없거나 남의 id 는 404(SUPERVISOR_NOT_FOUND)
+export function deleteSupervisor(id: string): Promise<{ id: string }> {
+  return request<{ id: string }>(supervisorPath(id), { method: 'DELETE', auth: true });
+}
