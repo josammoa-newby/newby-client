@@ -113,6 +113,7 @@ export function CommunityPostScreen({ id }: { id: string }) {
               comment={comment}
               postAuthorNickname={post.author.nickname}
               postIsMine={post.isMine}
+              postHasAccepted={post.acceptedCommentId !== null}
               onToggleHelpful={a.toggleHelpful}
               onReply={(parent) => {
                 a.startReply(parent);
@@ -120,7 +121,6 @@ export function CommunityPostScreen({ id }: { id: string }) {
               }}
               onDelete={a.askDeleteComment}
               onAccept={a.accept}
-              onUnaccept={a.unaccept}
             />
           ))}
         </View>
@@ -172,8 +172,6 @@ export function CommunityPostScreen({ id }: { id: string }) {
       message: WRITE_TEXT.deletePostMessage,
       confirmLabel: WRITE_TEXT.delete,
     };
-  } else if (confirm?.kind === 'replaceAccept') {
-    confirmProps = { title: WRITE_TEXT.replaceAcceptTitle, confirmLabel: WRITE_TEXT.replace };
   }
 
   return (
