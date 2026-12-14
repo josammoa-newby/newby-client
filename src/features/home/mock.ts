@@ -5,30 +5,13 @@ function delay<T>(data: T, ms: number): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(data), ms));
 }
 
-export type VoteChoice = 'O' | 'X';
-
-export type HomeVote = {
-  id: string;
-  question: string;
-  totalCount: number;
-  myChoice: VoteChoice | null;
-};
-
 export type HomeData = {
   hasUnreadNotification: boolean;
   tip: { text: string };
-  vote: HomeVote;
 };
 
-// 세션 동안 투표 상태를 유지하기 위한 mock 서버 상태 (실제 서버에서는 DB가 담당)
+// 세션 동안 알림 읽음 상태를 유지하기 위한 mock 서버 상태 (실제 서버에서는 DB가 담당)
 let hasUnreadNotification = true;
-
-let voteState: HomeVote = {
-  id: 'vote-1',
-  question: '퇴근 직전 받은 업무,\n야근해서라도 우선 끝내야 한다?',
-  totalCount: 60432,
-  myChoice: null,
-};
 
 const MOCK_DELAY_MS = 400;
 
@@ -38,32 +21,12 @@ export async function getHome(): Promise<HomeData> {
     {
       hasUnreadNotification,
       tip: { text: '다른 신입들은 어떻게 질문할까?' },
-      vote: voteState,
     },
     MOCK_DELAY_MS,
   );
 }
 
 const MOCK_VOTE_DELAY_MS = 300;
-
-// 오늘의 투표 화면(/vote) 전용 — 홈과 같은 voteState 를 공유해서 투표 후 홈으로 돌아와도 값이 맞음
-// TODO: 서버 연동 시 내부를 실제 요청으로 교체
-export async function getVote(): Promise<{ vote: HomeVote }> {
-  return delay({ vote: voteState }, MOCK_DELAY_MS);
-}
-
-// TODO: 서버 연동 시 내부를 실제 요청으로 교체
-export async function submitVote(
-  voteId: string,
-  choice: VoteChoice,
-): Promise<{ vote: HomeVote }> {
-  voteState = {
-    ...voteState,
-    totalCount: voteState.totalCount + (voteState.myChoice ? 0 : 1),
-    myChoice: choice,
-  };
-  return delay({ vote: voteState }, MOCK_VOTE_DELAY_MS);
-}
 
 // TODO: 서버 연동 시 내부를 실제 요청으로 교체
 export async function markNotificationsRead(): Promise<void> {

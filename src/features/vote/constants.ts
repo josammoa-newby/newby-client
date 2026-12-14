@@ -78,3 +78,11 @@ export const titleIcon = {
   markShiftX: 1.263,
   markRotate: '-31.73deg',
 } as const;
+
+// 서버 선택지 키 → 화면 표시. 선택지 문구는 서버 options[].text 를 쓰지 않고 클라이언트 상수로 고정한다
+export const pollChoiceView = {
+  a: { choice: 'O', label: '그렇다' },
+  b: { choice: 'X', label: '아니다' },
+} as const;
+
+export const pollChoiceKeys = ['a', 'b'] as const;

@@ -14,7 +14,10 @@ import { getHome, markNotificationsRead, type HomeData } from '@/features/home/m
 import { PopularPostsSection } from '@/features/home/PopularPostsSection';
 import { ShortcutGrid, type ShortcutKey } from '@/features/home/ShortcutGrid';
 import { TipBar } from '@/features/home/TipBar';
+import { useTodayPoll } from '@/features/home/useTodayPoll';
 import { VoteSection } from '@/features/home/VoteSection';
+import { useToast } from '@/features/community/useToast';
+import { Toast } from '@/features/diary/write/Toast';
 import { colors, spacing, typography } from '@/theme';
 
 // Figma: newby 파일 main (4:155)
@@ -24,6 +27,9 @@ export default function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   const [name, setName] = useState<string | null>(null);
   // 인기글은 서버 sort=popular 상위 N개. 실패하거나 비면 섹션이 숨겨져 홈은 그대로 보인다
+  const toast = useToast();
+  // 오늘의 투표는 홈 로딩과 별개로 불러온다 (투표 조회가 실패해도 홈 나머지는 그대로 보인다)
+  const poll = useTodayPoll({ showToast: toast.show });
   const popular = useCommunityPosts({ sort: 'popular', limit: HOME_POPULAR_COUNT });
 
   const load = useCallback(async () => {
@@ -101,12 +107,15 @@ export default function Home() {
         <TipBar text={data.tip.text} onPress={() => router.push('/ai')} />
         <AiPromoCard onPress={() => router.push('/ai')} />
         <VoteSection
-          question={data.vote.question}
-          totalCount={data.vote.totalCount}
+          poll={poll.poll}
+          loading={poll.loading}
+          error={poll.error}
           onPress={() => router.push('/vote')}
+          onRetry={() => void poll.retry()}
         />
         <PopularPostsSection posts={popular.items.slice(0, HOME_POPULAR_COUNT)} onPressPost={handlePressPost} />
       </ScrollView>
+      <Toast message={toast.message} />
     </View>
   );
 }

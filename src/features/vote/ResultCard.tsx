@@ -4,12 +4,15 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, typography } from '@/theme';
 import { voteColors, voteLayout } from './constants';
-import type { Vote, VoteOptionResult } from './types';
-import { formatCount, formatPercent, percentOf } from './utils';
+import type { Poll, PollChoice } from '@/api/polls';
+import { pollChoiceKeys, pollChoiceView } from './constants';
+import { formatCount } from './utils';
 
 type BarProps = {
-  result: VoteOptionResult;
-  total: number;
+  pollChoice: PollChoice;
+  count: number;
+  // 서버가 내려준 정수 percent 를 그대로 쓴다 (클라이언트 재계산 없음)
+  percent: number;
 };
 
 const ICON = {
@@ -120,14 +123,15 @@ function WaveFill({ percent, color }: { percent: number; color: string }) {
 }
 
 // Figma: 17:1497(O) / 17:1502(X) — 아래에서부터 득표율만큼 채워지는 막대
-function ResultBar({ result, total }: BarProps) {
-  const isYes = result.choice === 'O';
-  const icon = ICON[result.choice];
+function ResultBar({ pollChoice, count, percent }: BarProps) {
+  const choice = pollChoiceView[pollChoice].choice;
+  const isYes = choice === 'O';
+  const icon = ICON[choice];
 
   return (
     <View style={[styles.bar, { backgroundColor: isYes ? voteColors.yesBg : voteColors.noBg }]}>
       <WaveFill
-        percent={percentOf(result.count, total)}
+        percent={percent}
         color={isYes ? voteColors.yesFill : voteColors.noFill}
       />
       <Image
@@ -141,30 +145,31 @@ function ResultBar({ result, total }: BarProps) {
         }}
       />
       <Text style={[styles.percent, { color: isYes ? voteColors.yesText : voteColors.noText }]}>
-        {formatPercent(result.count, total)}
+        {`${percent}%`}
       </Text>
-      <Text style={styles.people}>{`${formatCount(result.count)}명`}</Text>
+      <Text style={styles.people}>{`${formatCount(count)}명`}</Text>
     </View>
   );
 }
 
 type Props = {
-  vote: Vote;
-  results: VoteOptionResult[];
+  poll: Poll;
 };
 
 // Figma: 17:1492 — 질문, 참여자 수, 선택지별 결과 막대
-export function ResultCard({ vote, results }: Props) {
+export function ResultCard({ poll }: Props) {
+  const results = poll.results;
   return (
     <View style={styles.card}>
       <View style={styles.textBlock}>
-        <Text style={styles.question}>{vote.question}</Text>
-        <Text style={styles.count}>{`${formatCount(vote.totalCount)}명이 투표했어요!`}</Text>
+        <Text style={styles.question}>{poll.question}</Text>
+        <Text style={styles.count}>{`${formatCount(poll.totalVotes)}명이 투표했어요!`}</Text>
       </View>
       <View style={styles.bars}>
-        {results.map((result) => (
-          <ResultBar key={result.choice} result={result} total={vote.totalCount} />
-        ))}
+        {results &&
+          pollChoiceKeys.map((key) => (
+            <ResultBar key={key} pollChoice={key} count={results[key].count} percent={results[key].percent} />
+          ))}
       </View>
     </View>
   );
