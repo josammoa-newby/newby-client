@@ -16,6 +16,7 @@ export function likertIndexOf(value: unknown): number | null {
 export const supervisorColors = {
   progressFill: '#ffcc53', // 진행 바 채움 (theme.colors.primaryLight 와 같은 연한 노랑)
   duckBg: '#fdebc8', // 슬라이더 오리 아이콘 배경
+  resultBlob: '#fbf1e0', // 결과 화면 오리 뒤 베이지 얼룩
 } as const;
 
 export const supervisorLayout = {
@@ -28,3 +29,21 @@ export const supervisorLayout = {
   duckRadius: 14,
   optionCardHeight: 76,
 } as const;
+
+export const resultLayout = {
+  blobSize: 220,
+  duckWidth: 118,
+  duckHeight: 197,
+  infoIcon: 14,
+} as const;
+
+// 결과 화면 오리 (typeKey → 이미지). 4종 외 값이면 오리 영역을 숨긴다
+export const RESULT_DUCKS = {
+  DC: require('../../../assets/supervisor/duck-dc.png'),
+  DA: require('../../../assets/supervisor/duck-da.png'),
+  IC: require('../../../assets/supervisor/duck-ic.png'),
+  IA: require('../../../assets/supervisor/duck-ia.png'),
+} as const;
+
+// 코드 칩에 영향을 주는 4개 축만 안내 대상으로 본다 (speed, stability 제외)
+export const CODE_AXES = ['directness', 'control', 'reporting', 'warmth'] as const;

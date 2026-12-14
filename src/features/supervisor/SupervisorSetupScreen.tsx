@@ -24,7 +24,7 @@ export function SupervisorSetupScreen({ mode }: { mode: PersonaMode }) {
 
   if (s.stage === 'result' && s.result) {
     return (
-      <Scaffold title="상사 등록 완료" onBack={goToList}>
+      <Scaffold title="상사 등록" onBack={goToList}>
         <ResultView supervisor={s.result} onDone={goToList} />
       </Scaffold>
     );
