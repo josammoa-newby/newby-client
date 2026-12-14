@@ -52,6 +52,40 @@ export const COMMUNITY_TEXT = {
   mine: '내 글',
 } as const;
 
+// 글쓰기 화면 안내 문구 (시안 고정 문구)
+export const WRITE_BANNER = {
+  title: '급하다면 뉴비 AI에게 먼저 물어보세요',
+  subtitle: '상사 성향에 맞춘 답을 바로 받을 수 있어요',
+} as const;
+export const WRITE_NOTICE =
+  '회사명, 실명, 내부 자료 등 개인,회사 정보는 적지 말아주세요.\n운영 정책에 맞지 않는 글은 숨김 처리될 수 있어요.';
+
+// 글쓰기 화면 시안(community_write.png, 393 폭 기준 pt)
+export const writeColors = {
+  bannerBg: '#fff0d6', // AI 유도 배너 배경
+} as const;
+
+export const writeLayout = {
+  categoryLabelGap: 8,
+  chipHeight: 36,
+  titleSectionTop: 43,
+  contentSectionTop: 8,
+  inputHeight: 54,
+  contentMinHeight: 248,
+  bannerTop: 38,
+  bannerHeight: 83,
+  bannerPaddingX: 20,
+  bannerDuckWidth: 38,
+  bannerDuckHeight: 35,
+  bannerDuckGap: 12,
+  bannerChevronWidth: 8,
+  bannerChevronHeight: 13,
+  noticeTop: 17,
+  noticeIcon: 15,
+  noticeIconGap: 6,
+  noticeLineHeight: 24,
+} as const;
+
 export const communityLayout = {
   tabBorder: 2,
   avatar: 36,
@@ -64,7 +98,6 @@ export const communityLayout = {
   fabRight: 16,
   fabHeight: 48,
   inputHeight: 48,
-  writeContentMinHeight: 240,
   commentInputMaxHeight: 120,
   headerIcon: 24,
 } as const;
@@ -74,9 +107,11 @@ export const WRITE_TEXT = {
   writeTitle: '글쓰기',
   editTitle: '글 수정',
   category: '카테고리',
+  titleLabel: '제목',
+  contentLabel: '무슨 일이 있었나요?',
   titlePlaceholder: '제목을 입력해주세요',
   contentPlaceholder: '내용을 입력해주세요',
-  submit: '등록',
+  submit: '업로드',
   submitEdit: '수정 완료',
   posted: '등록했어요',
   edited: '수정했어요',

@@ -19,7 +19,15 @@ import { colors, opacity, radius, size, spacing, typography } from '@/theme';
 import { DiaryError, DiaryLoading } from '@/features/diary/DiaryStatus';
 import { CategoryChips } from './CategoryChips';
 import { ConfirmDialog } from './ConfirmDialog';
-import { COMMUNITY_LIMITS, COMMUNITY_TEXT, WRITE_TEXT, communityLayout } from './constants';
+import {
+  COMMUNITY_LIMITS,
+  COMMUNITY_TEXT,
+  WRITE_BANNER,
+  WRITE_NOTICE,
+  WRITE_TEXT,
+  writeColors,
+  writeLayout,
+} from './constants';
 import { useCommunityWrite } from './useCommunityWrite';
 
 const close = () => {
@@ -27,7 +35,7 @@ const close = () => {
   else router.replace('/community');
 };
 
-// 커뮤니티 글쓰기 / 수정 (디자인 없음: 일기 쓰기 화면의 구성을 따른 임시 UI). editId 가 있으면 수정 모드
+// 커뮤니티 글쓰기 / 수정 (Figma community_write). editId 가 있으면 수정 모드
 export function CommunityWriteScreen({ editId }: { editId?: string }) {
   const insets = useSafeAreaInsets();
   const w = useCommunityWrite(editId);
@@ -75,7 +83,8 @@ export function CommunityWriteScreen({ editId }: { editId?: string }) {
             <CategoryChips value={w.category} onChange={w.setCategory} disabled={w.submitting} />
           </View>
 
-          <View style={styles.section}>
+          <View style={[styles.section, styles.titleSection]}>
+            <Text style={styles.label}>{WRITE_TEXT.titleLabel}</Text>
             <TextInput
               editable={!w.submitting}
               value={w.title}
@@ -89,7 +98,8 @@ export function CommunityWriteScreen({ editId }: { editId?: string }) {
             <Text style={styles.counter}>{`${w.title.length}/${COMMUNITY_LIMITS.title}`}</Text>
           </View>
 
-          <View style={styles.section}>
+          <View style={[styles.section, styles.contentSection]}>
+            <Text style={styles.label}>{WRITE_TEXT.contentLabel}</Text>
             <View style={styles.contentBox}>
               <TextInput
                 multiline
@@ -104,6 +114,33 @@ export function CommunityWriteScreen({ editId }: { editId?: string }) {
               />
             </View>
             <Text style={styles.counter}>{`${w.content.length}/${COMMUNITY_LIMITS.content}`}</Text>
+          </View>
+
+          {/* 새 글에서만 AI 유도 배너를 보여준다 (수정 중에는 의미가 없어 숨김) */}
+          {!w.isEdit && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/ai')}
+              style={styles.banner}
+            >
+              <Image source={require('../../../assets/community/write-duck.png')} style={styles.bannerDuck} />
+              <View style={styles.bannerTexts}>
+                <Text style={styles.bannerTitle}>{WRITE_BANNER.title}</Text>
+                <Text style={styles.bannerSubtitle}>{WRITE_BANNER.subtitle}</Text>
+              </View>
+              <Image
+                source={require('../../../assets/home/tip-chevron.svg')}
+                tintColor={colors.primaryDark}
+                style={styles.bannerChevron}
+              />
+            </Pressable>
+          )}
+
+          <View style={styles.notice}>
+            <View style={styles.noticeIcon}>
+              <Text style={styles.noticeMark}>!</Text>
+            </View>
+            <Text style={styles.noticeText}>{WRITE_NOTICE}</Text>
           </View>
         </ScrollView>
 
@@ -175,41 +212,104 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   content: {
-    gap: spacing.xl,
     paddingHorizontal: spacing.screenPadding,
     paddingBottom: spacing.xl,
   },
   section: {
     gap: spacing.sm,
   },
+  titleSection: {
+    marginTop: writeLayout.titleSectionTop,
+  },
+  contentSection: {
+    marginTop: writeLayout.contentSectionTop,
+  },
   label: {
-    ...typography.label,
+    ...typography.action,
     color: colors.textLabel,
   },
   titleInput: {
-    ...typography.title,
+    ...typography.option,
+    height: writeLayout.inputHeight,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.line,
-    color: colors.textPrimary,
+    color: colors.textLabel,
   },
   contentBox: {
-    minHeight: communityLayout.writeContentMinHeight,
+    minHeight: writeLayout.contentMinHeight,
     padding: spacing.lg,
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.line,
   },
   contentInput: {
-    ...typography.body,
-    minHeight: communityLayout.writeContentMinHeight - spacing.lg * 2,
-    color: colors.textPrimary,
+    ...typography.option,
+    minHeight: writeLayout.contentMinHeight - spacing.lg * 2,
+    color: colors.textLabel,
   },
   counter: {
     ...typography.caption,
     alignSelf: 'flex-end',
+    color: colors.textMuted,
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: writeLayout.bannerHeight,
+    marginTop: writeLayout.bannerTop,
+    paddingHorizontal: writeLayout.bannerPaddingX,
+    borderRadius: radius.aiCard,
+    backgroundColor: writeColors.bannerBg,
+  },
+  bannerDuck: {
+    width: writeLayout.bannerDuckWidth,
+    height: writeLayout.bannerDuckHeight,
+    marginRight: writeLayout.bannerDuckGap,
+  },
+  bannerTexts: {
+    flex: 1,
+  },
+  bannerTitle: {
+    ...typography.cardTitle,
+    color: colors.textPrimary,
+  },
+  bannerSubtitle: {
+    ...typography.body,
+    color: colors.textLabel,
+  },
+  // 이 이미지는 왼쪽 화살표라 180도 돌려 오른쪽 화살표로 쓴다
+  bannerChevron: {
+    width: writeLayout.bannerChevronWidth,
+    height: writeLayout.bannerChevronHeight,
+    transform: [{ rotate: '180deg' }],
+  },
+  notice: {
+    flexDirection: 'row',
+    marginTop: writeLayout.noticeTop,
+  },
+  noticeIcon: {
+    width: writeLayout.noticeIcon,
+    height: writeLayout.noticeIcon,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: (writeLayout.noticeLineHeight - writeLayout.noticeIcon) / 2,
+    marginRight: writeLayout.noticeIconGap,
+    borderRadius: radius.circle,
+    borderWidth: 1.5,
+    borderColor: colors.textMuted,
+  },
+  noticeMark: {
+    ...typography.stepNumber,
+    fontSize: 9,
+    lineHeight: 11,
+    color: colors.textMuted,
+  },
+  noticeText: {
+    ...typography.checkLabel,
+    flex: 1,
+    lineHeight: writeLayout.noticeLineHeight,
     color: colors.textMuted,
   },
   footer: {

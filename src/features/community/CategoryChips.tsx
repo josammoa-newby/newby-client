@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
-import { CATEGORY_LABELS } from './constants';
+import { CATEGORY_LABELS, writeLayout } from './constants';
 import type { CommunityCategory } from './types';
 
 const KEYS: CommunityCategory[] = ['work', 'company_life', 'free'];
@@ -27,7 +27,7 @@ export function CategoryChips({ value, onChange, disabled = false }: Props) {
             onPress={() => onChange(key)}
             style={[styles.chip, selected ? styles.chipSelected : styles.chipIdle]}
           >
-            <Text style={[styles.label, { color: selected ? colors.primaryDark : colors.textLabel }]}>
+            <Text style={[styles.label, { color: selected ? colors.white : colors.textLabel }]}>
               {CATEGORY_LABELS[key]}
             </Text>
           </Pressable>
@@ -43,20 +43,21 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
+    justifyContent: 'center',
+    height: writeLayout.chipHeight,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
     borderRadius: radius.circle,
     borderWidth: 1,
   },
   chipIdle: {
-    borderColor: colors.surface,
-    backgroundColor: colors.surface,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
   },
   chipSelected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceSelected,
+    backgroundColor: colors.primary,
   },
   label: {
-    ...typography.action,
+    ...typography.option,
   },
 });
