@@ -41,7 +41,7 @@ export const resultLayout = {
   duckWidth: 135,
   duckHeight: 227,
   blobWidth: 233,
-  blobHeight: 171,
+  blobHeight: 172,
   blobLeft: -44,
   blobTop: 49,
   cardGap: 54,
