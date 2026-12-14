@@ -40,9 +40,7 @@ export function AcceptDialog({ visible, nickname, busy = false, onCancel, onConf
             <View style={styles.check} />
           </View>
           <Text style={styles.title}>{`${nickname}님의 답변을\n채택하시겠습니까?`}</Text>
-          <Text style={styles.body}>
-            {'채택한 답변은 질문의 대표 답변으로 등록되며,\n채택 후에는 변경할 수 없어요.'}
-          </Text>
+          <Text style={styles.body}>채택한 답변은 질문의 대표 답변으로 등록돼요.</Text>
           <View style={styles.buttons}>
             <Pressable
               accessibilityRole="button"
