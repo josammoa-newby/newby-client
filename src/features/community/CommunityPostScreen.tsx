@@ -20,6 +20,7 @@ import { Toast } from '@/features/diary/write/Toast';
 import { Avatar } from './Avatar';
 import { CommentInput } from './CommentInput';
 import { CommentItem } from './CommentItem';
+import { AcceptDialog } from './AcceptDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { CATEGORY_LABELS, COMMUNITY_TEXT, WRITE_TEXT, communityLayout } from './constants';
 import { takeFlash } from './flash';
@@ -233,6 +234,13 @@ export function CommunityPostScreen({ id }: { id: string }) {
         onClose={() => setMenuOpen(false)}
         onEdit={() => router.push({ pathname: '/community/write', params: { id } })}
         onDelete={a.askDeletePost}
+      />
+      <AcceptDialog
+        visible={confirm?.kind === 'accept'}
+        nickname={confirm?.kind === 'accept' ? confirm.nickname : ''}
+        busy={a.confirmBusy}
+        onCancel={a.cancelConfirm}
+        onConfirm={() => void a.runConfirm()}
       />
       <ConfirmDialog
         visible={confirmProps !== null}

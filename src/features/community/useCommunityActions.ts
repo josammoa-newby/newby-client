@@ -22,6 +22,7 @@ type Confirm =
   | { kind: 'deleteComment'; commentId: string; hasReplies: boolean }
   | { kind: 'deletePost' }
   | { kind: 'replaceAccept'; commentId: string }
+  | { kind: 'accept'; commentId: string; nickname: string }
   | null;
 
 export type ReplyTarget = { parentId: string; nickname: string };
@@ -165,16 +166,12 @@ export function useCommunityActions({ id, post, comments, setPost, setComments, 
         setConfirm({ kind: 'replaceAccept', commentId });
         return;
       }
-      acceptBusy.current = true;
-      try {
-        await performAccept(commentId);
-      } catch (e) {
-        showToast(communityErrorMessage(e));
-      } finally {
-        acceptBusy.current = false;
-      }
+      // 첫 채택은 확인 다이얼로그("예")를 거쳐야 API 를 호출한다
+      const target = comments?.find((c) => c.id === commentId);
+      setConfirmError(null);
+      setConfirm({ kind: 'accept', commentId, nickname: target?.author.nickname ?? '' });
     },
-    [post, performAccept, showToast],
+    [post, comments],
   );
 
   const unaccept = useCallback(async () => {
@@ -237,7 +234,13 @@ export function useCommunityActions({ id, post, comments, setPost, setComments, 
       await performAccept(confirm.commentId);
       setConfirm(null);
     } catch (e) {
-      setConfirmError(communityErrorMessage(e));
+      if (confirm.kind === 'accept') {
+        // 첫 채택 실패는 기존처럼 토스트로 알리고 다이얼로그는 닫는다
+        setConfirm(null);
+        showToast(communityErrorMessage(e));
+      } else {
+        setConfirmError(communityErrorMessage(e));
+      }
     } finally {
       confirmLock.current = false;
       setConfirmBusy(false);
