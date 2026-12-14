@@ -61,6 +61,10 @@ export type Supervisor = {
   mode: PersonaMode;
   code: string;
   typeName: string | null;
+  // code 앞 두 글자(DC/DA/IC/IA). 앞 두 글자에 ? 가 있으면 null
+  typeKey: string | null;
+  // 결과 화면 "이런 성향이에요" 문장. 3개 미만일 수 있다
+  traits: string[];
   // 측정되지 않은 축(빠른 모드의 speed, stability)은 null
   scores: Record<PersonaAxis, AxisScore | null>;
   // 응답이 엇갈려 확인이 필요한 축 이름
